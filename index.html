@@ -33,7 +33,14 @@ header{display:flex;justify-content:space-between;align-items:center;gap:10px;ma
 .status button{flex:1;padding:11px 6px;border:1px solid #24344f;background:#16233a;color:#cfe0f2;border-radius:12px;font-size:15px;cursor:pointer}
 .status button.on{background:#0f5132;border-color:#0f5132;color:#fff;font-weight:700}
 .panel{display:none;margin-bottom:12px}
-#video{width:100%;border-radius:14px;background:#000;aspect-ratio:4/3;object-fit:cover}
+.camwrap{position:relative;width:100%;border-radius:14px;overflow:hidden;background:#000}
+#video{width:100%;display:block;border-radius:14px;background:#000;aspect-ratio:4/3;object-fit:contain}
+.camframe{display:none;position:absolute;left:50%;top:50%;width:70%;height:70%;transform:translate(-50%,-50%);border:3px solid #22c55e;border-radius:14px;pointer-events:none;box-shadow:0 0 0 2000px rgba(0,0,0,.28)}
+.camwrap.on .camframe{display:block}
+.camhint{display:none;position:absolute;left:0;right:0;bottom:10px;text-align:center;color:#fff;font-size:14px;font-weight:700;text-shadow:0 1px 4px #000;pointer-events:none}
+.camwrap.on .camhint{display:block}
+.camstat{margin-top:8px;font-size:12px;color:#64748b;line-height:1.5}
+.camstat b{color:#1d4ed8}
 #camBtn{margin-top:8px;width:100%;padding:12px;border:0;border-radius:12px;background:#1d4ed8;color:#fff;font-size:16px;cursor:pointer}
 .note{font-size:13px;color:#9fb3c8;margin-top:8px;text-align:center}
 .note.err{color:#ffe0e0;background:#7f1d1d;border-radius:12px;padding:10px;font-size:14px;line-height:1.6}
@@ -92,9 +99,14 @@ header{display:flex;justify-content:space-between;align-items:center;gap:10px;ma
   </div>
 
   <div class="panel" id="camPanel">
-    <video id="video" playsinline muted></video>
+    <div class="camwrap" id="camWrap">
+      <video id="video" playsinline muted autoplay></video>
+      <div class="camframe"></div>
+      <div class="camhint">حط الباركود جوه المربع الأخضر</div>
+    </div>
     <button id="camBtn">تشغيل الكاميرا</button>
     <div class="note" id="camNote">اضغط «تشغيل الكاميرا» ووافق على الإذن.</div>
+    <div class="camstat" id="camStat">متوقف</div>
   </div>
 
   <form class="entry" id="f" autocomplete="off">
@@ -385,10 +397,14 @@ document.addEventListener('click', function (ev) {
 function onCameraCode(text) {
   var now = Date.now();
   if (!text) return;
+  text = String(text).trim();
+  if (!text) return;
   if (text === lastCode && now - lastAt < 2500) return;
   lastCode = text;
   lastAt = now;
-  send(String(text).trim(), 'camera', '');
+  try { if (navigator.vibrate) navigator.vibrate([70, 40, 70]); } catch (e) {}
+  camNoteSet('قرأت الباركود: ' + text + ' — بسجّل…', false);
+  send(text, 'camera', '');
 }
 
 function camMsg(text) {
@@ -413,8 +429,171 @@ function mediaPolicyBlocked() {
   return false;
 }
 
+var cam = {
+  stream: null, det: null, detOk: false, reader: null, hints: null,
+  timer: null, running: false, attempts: 0, lastErr: '', cvs: null, ctx: null
+};
+
+function camStat(t) {
+  var el = document.getElementById('camStat');
+  if (el) el.textContent = t;
+}
+
+function camNoteSet(text, isErr) {
+  camNote.textContent = text;
+  camNote.className = isErr ? 'note err' : 'note';
+}
+
+function camMsg(text) { camNoteSet(text, true); }
+
+function camStatRefresh() {
+  var parts = ['بقرا… محاولات: ' + cam.attempts];
+  parts.push('القارئ: ' + (cam.detOk ? 'BarcodeDetector (code_128)' : (cam.reader ? 'ZXing (CODE_128)' : 'مفيش')));
+  if (cam.lastErr) parts.push('آخر خطأ: ' + cam.lastErr);
+  camStat(parts.join(' · '));
+}
+
+function camInitDecoders() {
+  cam.detOk = false;
+  cam.lastErr = '';
+  if ('BarcodeDetector' in window) {
+    try {
+      if (window.BarcodeDetector.getSupportedFormats) {
+        window.BarcodeDetector.getSupportedFormats().then(function (fmts) {
+          if (fmts && fmts.indexOf('code_128') >= 0) {
+            try {
+              cam.det = new window.BarcodeDetector({ formats: ['code_128'] });
+              cam.detOk = true;
+            } catch (e) { cam.lastErr = 'BarcodeDetector: ' + (e && e.message); }
+          } else {
+            cam.lastErr = 'BarcodeDetector مش بيدعم code_128';
+          }
+          camStatRefresh();
+        }).catch(function (e) {
+          cam.lastErr = 'BarcodeDetector.getSupportedFormats: ' + (e && e.name);
+          camStatRefresh();
+        });
+      } else {
+        cam.det = new window.BarcodeDetector({ formats: ['code_128'] });
+        cam.detOk = true;
+      }
+    } catch (e) { cam.lastErr = 'BarcodeDetector: ' + (e && e.message); }
+  }
+  if (window.ZXing && window.ZXing.MultiFormatReader && window.ZXing.HTMLCanvasElementLuminanceSource) {
+    try {
+      cam.reader = new window.ZXing.MultiFormatReader();
+      cam.hints = new Map();
+      cam.hints.set(window.ZXing.DecodeHintType.POSSIBLE_FORMATS, [window.ZXing.BarcodeFormat.CODE_128]);
+    } catch (e) { cam.lastErr = 'ZXing: ' + (e && e.message); }
+  } else if (window.__zxingFailed) {
+    cam.lastErr = 'مكتبة ZXing مش اتحمّلت من الإنترنت (CDN)';
+  }
+  camStatRefresh();
+}
+
+function camCanvas() {
+  if (!cam.cvs) {
+    cam.cvs = document.createElement('canvas');
+    cam.ctx = cam.cvs.getContext('2d', { willReadFrequently: true });
+  }
+  return cam.cvs;
+}
+
+function camGrab() {
+  var vw = videoEl.videoWidth, vh = videoEl.videoHeight;
+  if (!vw || !vh) return null;
+  var side = Math.round(Math.min(vw, vh) * 0.7);
+  var sx = Math.round((vw - side) / 2);
+  var sy = Math.round((vh - side) / 2);
+  var out = Math.max(240, Math.min(640, side));
+  var cvs = camCanvas();
+  cvs.width = out;
+  cvs.height = out;
+  cam.ctx.drawImage(videoEl, sx, sy, side, side, 0, 0, out, out);
+  return cvs;
+}
+
+function camGray(cvs, threshold) {
+  var ctx = cvs.getContext('2d', { willReadFrequently: true });
+  var img = ctx.getImageData(0, 0, cvs.width, cvs.height);
+  var d = img.data, i, g;
+  for (i = 0; i < d.length; i += 4) {
+    g = (d[i] * 299 + d[i + 1] * 587 + d[i + 2] * 114) / 1000;
+    if (threshold != null) g = (g < threshold) ? 0 : 255;
+    d[i] = d[i + 1] = d[i + 2] = g;
+  }
+  ctx.putImageData(img, 0, 0);
+  return cvs;
+}
+
+function camOtsu(cvs) {
+  var ctx = cvs.getContext('2d', { willReadFrequently: true });
+  var img = ctx.getImageData(0, 0, cvs.width, cvs.height);
+  var d = img.data, hist = [], i;
+  for (i = 0; i < 256; i++) hist[i] = 0;
+  for (i = 0; i < d.length; i += 4) hist[d[i]]++;
+  var total = d.length / 4, sum = 0;
+  for (i = 0; i < 256; i++) sum += i * hist[i];
+  var sumB = 0, wB = 0, best = 0, thr = 128;
+  for (i = 0; i < 256; i++) {
+    wB += hist[i];
+    if (!wB) continue;
+    var wF = total - wB;
+    if (!wF) break;
+    sumB += i * hist[i];
+    var mB = sumB / wB, mF = (sum - sumB) / wF;
+    var between = wB * wF * (mB - mF) * (mB - mF);
+    if (between > best) { best = between; thr = i; }
+  }
+  return thr;
+}
+
+function camZxDecode(cvs, hard) {
+  if (!cam.reader) return '';
+  try {
+    var src = new window.ZXing.HTMLCanvasElementLuminanceSource(cvs);
+    var bmp = new window.ZXing.BinaryBitmap(new window.ZXing.HybridBinarizer(src));
+    var hints = new Map(cam.hints);
+    if (hard) hints.set(window.ZXing.DecodeHintType.TRY_HARDER, true);
+    var res = cam.reader.decode(bmp, hints);
+    return (res && res.getText) ? res.getText() : '';
+  } catch (e) {
+    var n = (e && e.name) ? e.name : '';
+    if (n && n !== 'NotFoundException' && n !== 'ChecksumException' && n !== 'FormatException') {
+      cam.lastErr = 'ZXing: ' + n + (e && e.message ? ' ' + e.message : '');
+    }
+    return '';
+  }
+}
+
+function camTick() {
+  if (!cam.running) return;
+  if (!videoEl || videoEl.readyState < 2 || !videoEl.videoWidth) return;
+  var cvs = camGrab();
+  if (!cvs) return;
+  cam.attempts++;
+  camGray(cvs, null);
+  if (cam.detOk && cam.det) {
+    try {
+      cam.det.detect(cvs).then(function (codes) {
+        if (codes && codes.length) {
+          for (var i = 0; i < codes.length; i++) {
+            if (codes[i] && codes[i].rawValue) { onCameraCode(codes[i].rawValue); return; }
+          }
+        }
+      }).catch(function (e) { cam.lastErr = 'BarcodeDetector.detect: ' + (e && e.name); });
+    } catch (e) { cam.lastErr = 'BarcodeDetector.detect: ' + (e && e.message); }
+  }
+  var t = camZxDecode(cvs, false);
+  if (t) { onCameraCode(t); return; }
+  camGray(cvs, camOtsu(cvs));
+  t = camZxDecode(cvs, true);
+  if (t) { onCameraCode(t); return; }
+  camStatRefresh();
+}
+
 function startCamera() {
-  if (camStream || zxReader || camTimer) return;
+  if (cam.running) return;
   if (isWebview()) {
     camMsg('انت فاتح اللينك جوه تطبيق (فيسبوك / واتساب / انستجرام). الكاميرا مش بتشتغل جوه التطبيقات دي — افتح اللينك في كروم. الهاند سكنر والإدخال اليدوي شغالين عادي.');
     return;
@@ -431,84 +610,75 @@ function startCamera() {
     camMsg('المتصفح مش سامح للصفحة تستخدم الكاميرا (سياسة صلاحيات). افتح اللينك في كروم. الهاند سكنر والإدخال اليدوي شغالين عادي.');
     return;
   }
-  camNote.className = 'note';
-  camMsg('بنفتح الكاميرا…');
-  navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: 'environment' } } })
-    .then(function (stream) {
-      camStream = stream;
-      videoEl.srcObject = stream;
-      videoEl.play();
-      camNote.className = 'note';
-      camMsg('وجّه الكاميرا ناحية الباركود');
-      startDetect();
-    })
-    .catch(function (err) {
-      var name = (err && err.name) ? err.name : '';
-      if (name === 'NotAllowedError' || name === 'SecurityError') {
-        camMsg('الإذن مرفوض. افتح اللينك في كروم ووافق على استخدام الكاميرا، وبعدها اضغط «تشغيل الكاميرا» تاني.');
-      } else if (name === 'NotFoundError' || name === 'DevicesNotFoundError' || name === 'OverconstrainedError') {
-        camMsg('مفيش كاميرا متاحة على الجهاز ده. استخدم الهاند سكنر أو الإدخال اليدوي.');
-      } else if (name === 'NotReadableError' || name === 'TrackStartError') {
-        camMsg('الكاميرا مشغولة بتطبيق تاني. اقفل التطبيق التاني واضغط «تشغيل الكاميرا» تاني.');
-      } else if (name === 'NotSupportedError') {
-        camMsg('المتصفح مش بيدعم الكاميرا من الصفحة دي. استخدم الهاند سكنر أو الإدخال اليدوي.');
-      } else {
-        camMsg('تعذر فتح الكاميرا' + (name ? ' (' + name + ')' : '') + '. استخدم الهاند سكنر أو الإدخال اليدوي.');
+  camNoteSet('بنفتح الكاميرا…', false);
+  cam.attempts = 0;
+  camStat('بفتح الكاميرا…');
+  navigator.mediaDevices.getUserMedia({
+    video: { facingMode: { ideal: 'environment' }, width: { ideal: 1280 }, height: { ideal: 720 } },
+    audio: false
+  }).then(function (stream) {
+    cam.stream = stream;
+    camStream = stream;
+    videoEl.srcObject = stream;
+    var p = videoEl.play();
+    if (p && p.catch) p.catch(function () {});
+    var wrap = document.getElementById('camWrap');
+    if (wrap) wrap.className = 'camwrap on';
+    camNoteSet('وجّه الكاميرا ناحية الباركود وخليه جوه المربع الأخضر.', false);
+    camInitDecoders();
+    var tries = 0;
+    var wait = setInterval(function () {
+      tries++;
+      if (videoEl.readyState >= 2 && videoEl.videoWidth > 0) {
+        clearInterval(wait);
+        if (!cam.detOk && !cam.reader) {
+          camNoteSet(window.__zxingFailed
+            ? 'مكتبة قراءة الباركود مش اتحمّلت من الإنترنت (CDN). الكاميرا شغالة بس مش هتقرأ — استخدم الهاند سكنر.'
+            : 'المتصفح ده مش بيدعم قراءة الباركود من الكاميرا. استخدم الهاند سكنر أو الإدخال اليدوي.', true);
+          return;
+        }
+        cam.running = true;
+        cam.timer = setInterval(camTick, 250);
+        camTick();
+        camStatRefresh();
+      } else if (tries > 60) {
+        clearInterval(wait);
+        camNoteSet('الفيديو فتح بس مابدأش يعرض. اقفل الصفحة وافتحها تاني.', true);
       }
-    });
-}
-
-function startDetect() {
-  if (!window.__forceZx && 'BarcodeDetector' in window) {
-    try {
-      var det = new BarcodeDetector({ formats: ['code_128', 'code_39', 'qr_code', 'ean_13'] });
-      camTimer = setInterval(function () {
-        if (videoEl.readyState < 2) return;
-        det.detect(videoEl).then(function (codes) {
-          if (codes && codes.length && codes[0].rawValue) onCameraCode(codes[0].rawValue);
-        }).catch(function () {});
-      }, 400);
-      camNote.className = 'note';
-      camMsg('وجّه الكاميرا ناحية الباركود');
-      return;
-    } catch (e) {}
-  }
-  if (window.ZXing && ZXing.BrowserMultiFormatReader) {
-    try {
-      zxReader = new ZXing.BrowserMultiFormatReader(null, 400);
-      zxReader.decodeFromVideoElement(videoEl, function (a, b) {
-        var result = (a && a.getText) ? a : ((b && b.getText) ? b : null);
-        if (result) onCameraCode(result.getText());
-      });
-      camNote.className = 'note';
-      camMsg('وجّه الكاميرا ناحية الباركود');
-      return;
-    } catch (e) {
-      camMsg('تعذر تشغيل قارئ الباركود: ' + (e && e.message ? e.message : e) + '. استخدم الهاند سكنر أو الإدخال اليدوي.');
-      return;
+    }, 150);
+  }).catch(function (err) {
+    var name = (err && err.name) ? err.name : '';
+    var msg = (err && err.message) ? ' — ' + err.message : '';
+    if (name === 'NotAllowedError' || name === 'SecurityError') {
+      camMsg('الإذن مرفوض (' + name + '). افتح اللينك في كروم ووافق على استخدام الكاميرا، وبعدها اضغط «تشغيل الكاميرا» تاني.' + msg);
+    } else if (name === 'NotFoundError' || name === 'DevicesNotFoundError' || name === 'OverconstrainedError') {
+      camMsg('مفيش كاميرا متاحة على الجهاز ده (' + name + '). استخدم الهاند سكنر أو الإدخال اليدوي.' + msg);
+    } else if (name === 'NotReadableError' || name === 'TrackStartError') {
+      camMsg('الكاميرا مشغولة بتطبيق تاني (' + name + '). اقفل التطبيق التاني واضغط «تشغيل الكاميرا» تاني.' + msg);
+    } else if (name === 'NotSupportedError') {
+      camMsg('المتصفح مش بيدعم الكاميرا من الصفحة دي (' + name + '). استخدم الهاند سكنر أو الإدخال اليدوي.');
+    } else {
+      camMsg('تعذر فتح الكاميرا (' + (name || 'بدون اسم') + ')' + msg + '. استخدم الهاند سكنر أو الإدخال اليدوي.');
     }
-  }
-  if (window.__zxingFailed) {
-    camMsg('مكتبة قراءة الباركود مش اتحمّلت من الإنترنت (CDN). الكاميرا هتفتح بس مش هتقرأ — استخدم الهاند سكنر أو الإدخال اليدوي.');
-  } else {
-    camMsg('قارئ الباركود مش متاح على المتصفح ده. استخدم الهاند سكنر أو الإدخال اليدوي.');
-  }
+    camStat('فشل فتح الكاميرا: ' + (name || 'بدون اسم'));
+  });
 }
 
 function stopCamera() {
-  if (camTimer) { clearInterval(camTimer); camTimer = null; }
-  if (zxReader) {
-    try { zxReader.reset(); } catch (e) {}
-    zxReader = null;
-  }
-  if (camStream) {
+  cam.running = false;
+  if (cam.timer) { clearInterval(cam.timer); cam.timer = null; }
+  if (cam.stream) {
     try {
-      var tracks = camStream.getTracks();
+      var tracks = cam.stream.getTracks();
       for (var i = 0; i < tracks.length; i++) tracks[i].stop();
     } catch (e) {}
+    cam.stream = null;
     camStream = null;
   }
   try { videoEl.srcObject = null; } catch (e) {}
+  var wrap = document.getElementById('camWrap');
+  if (wrap) wrap.className = 'camwrap';
+  camStat('متوقف');
 }
 
 document.getElementById('camBtn').addEventListener('click', function () {
