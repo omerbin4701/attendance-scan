@@ -1,0 +1,297 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>تشخيص الكاميرا</title>
+<style>
+body{font-family:system-ui,"Segoe UI",Tahoma,Arial,sans-serif;background:#f4f6f9;color:#111;margin:0;padding:14px;font-size:22px;line-height:1.65}
+h1{font-size:30px;margin:4px 0 14px}
+.card{background:#fff;border-radius:14px;padding:14px 16px;margin-bottom:14px;box-shadow:0 1px 4px rgba(0,0,0,.08)}
+.row{display:flex;justify-content:space-between;gap:10px;padding:9px 0;border-bottom:1px dashed #e2e5ea}
+.row:last-child{border-bottom:0}
+.k{color:#4a5568;flex:1 1 auto}
+.v{font-weight:800;text-align:left;direction:ltr;word-break:break-word;flex:0 1 auto}
+.ok{color:#0a7c33}.bad{color:#c02020}.warn{color:#a86400}
+button{font-size:23px;padding:16px 18px;border-radius:12px;border:0;background:#1a56db;color:#fff;font-weight:800;margin:6px 0;width:100%}
+button.gray{background:#46536b}
+video{width:100%;max-width:520px;border-radius:12px;background:#000;display:none;margin-top:12px}
+#status{font-size:23px;font-weight:800;margin-top:12px;min-height:34px}
+#alert{display:none;background:#fff3cd;border:2px solid #d39e00;color:#6b4b00;border-radius:12px;padding:12px 14px;font-weight:800;margin-bottom:14px;font-size:23px}
+textarea{width:100%;box-sizing:border-box;min-height:240px;font-size:17px;direction:ltr;text-align:left;border-radius:10px;border:1px solid #cbd5e0;padding:10px;font-family:ui-monospace,monospace;background:#fbfcfe}
+a{color:#1a56db;font-size:19px}
+.note{font-size:18px;color:#4a5568;margin:6px 0}
+</style>
+</head>
+<body>
+<h1>تشخيص الكاميرا</h1>
+<div id="alert">انت فاتح اللينك جوه تطبيق (فيسبوك / واتساب / انستجرام). الكاميرا مش بتشتغل جوه التطبيقات دي — افتح اللينك في كروم.</div>
+
+<div class="card">
+  <div class="row"><span class="k">الرابط آمن (HTTPS)</span><span class="v" id="d-https">…</span></div>
+  <div class="row"><span class="k">فتح الكاميرا مدعوم (getUserMedia)</span><span class="v" id="d-gum">…</span></div>
+  <div class="row"><span class="k">إذن الكاميرا</span><span class="v" id="d-perm">…</span></div>
+  <div class="row"><span class="k">سياسة الصلاحيات بتسمح بالكاميرا</span><span class="v" id="d-policy">…</span></div>
+  <div class="row"><span class="k">قارئ باركود مدمج (BarcodeDetector)</span><span class="v" id="d-bd">…</span></div>
+  <div class="row"><span class="k">مكتبة ZXing</span><span class="v" id="d-zx">…</span></div>
+  <div class="row"><span class="k">جوه تطبيق (webview)</span><span class="v" id="d-wv">…</span></div>
+  <div class="row"><span class="k">المتصفح</span><span class="v" id="d-ua" style="font-size:13px;font-weight:500"></span></div>
+</div>
+
+<div class="card">
+  <button id="btnCam">اختبر الكاميرا</button>
+  <button id="btnImg" class="gray">اختبر القراءة من صورة</button>
+  <video id="vid" playsinline muted autoplay></video>
+  <div id="status">جاهز للاختبار</div>
+</div>
+
+<div class="card">
+  <div class="note">التقرير تحت. اضغط «انسخ التقرير» وابعته زي ما هو.</div>
+  <button id="btnCopy" class="gray">انسخ التقرير</button>
+  <textarea id="rep" readonly></textarea>
+  <div class="note"><a href="./index.html">صفحة المسح</a> · <a href="./cards.html">كروت الطلاب</a></div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/@zxing/library@0.21.3/umd/index.min.js" onerror="window.__zxFailed=true"></script>
+<script>
+(function () {
+  var vid = document.getElementById('vid');
+  var statusEl = document.getElementById('status');
+  var S = {
+    ts: new Date().toString(),
+    url: location.href,
+    https: (location.protocol === 'https:'),
+    secure: (typeof window.isSecureContext === 'boolean') ? window.isSecureContext : 'غير معروف',
+    gum: !!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia),
+    perm: 'غير معروف',
+    policy: 'غير معروف',
+    bd: ('BarcodeDetector' in window),
+    zx: !!(window.ZXing && window.ZXing.BrowserMultiFormatReader),
+    zxFailed: !!window.__zxFailed,
+    webview: false,
+    cam: 'لم يُختبر',
+    camDecode: 'لم يُختبر',
+    imgDecode: 'لم يُختبر'
+  };
+  var BC_DATA = 'data:image/png;base64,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';
+  var stream = null;
+
+  function isWebview() {
+    var ua = navigator.userAgent || '';
+    var pats = ['FBAN', 'FBAV', 'FB_IAB', 'Instagram', 'Line/', 'WhatsApp', 'MicroMessenger', 'Snapchat', 'TikTok', 'musical_ly', 'Pinterest', 'LinkedInApp', 'Twitter', '; wv)', 'Version/4.0', 'GSA/'];
+    for (var i = 0; i < pats.length; i++) { if (ua.indexOf(pats[i]) >= 0) return true; }
+    if (window.ReactNativeWebView || window.cordova || window.AndroidBridge) return true;
+    return false;
+  }
+
+  function setStatus(t) { statusEl.textContent = t; }
+
+  function reportText() {
+    var L = [];
+    L.push('تقرير تشخيص الكاميرا');
+    L.push('التاريخ: ' + S.ts);
+    L.push('الرابط: ' + S.url);
+    L.push('HTTPS: ' + (S.https ? 'نعم' : 'لأ'));
+    L.push('سياق آمن: ' + (S.secure === true ? 'نعم' : (S.secure === false ? 'لأ' : 'غير معروف')));
+    L.push('جوه تطبيق (webview): ' + (S.webview ? 'نعم' : 'لأ'));
+    L.push('getUserMedia موجود: ' + (S.gum ? 'نعم' : 'لأ'));
+    L.push('إذن الكاميرا: ' + S.perm);
+    L.push('سياسة الصلاحيات (camera): ' + S.policy);
+    L.push('BarcodeDetector موجود: ' + (S.bd ? 'نعم' : 'لأ'));
+    L.push('ZXing اتحمّلت: ' + (S.zx ? 'نعم' : 'لأ') + (S.zxFailed ? ' (فشل تحميل الـCDN)' : ''));
+    L.push('نتيجة تشغيل الكاميرا: ' + S.cam);
+    L.push('نتيجة قراءة باركود من الكاميرا: ' + S.camDecode);
+    L.push('نتيجة قراءة باركود من صورة: ' + S.imgDecode);
+    L.push('المتصفح: ' + navigator.userAgent);
+    return L.join('\n');
+  }
+
+  function paint() {
+    function set(id, txt, cls) {
+      var el = document.getElementById(id);
+      el.textContent = txt;
+      el.className = 'v' + (cls ? ' ' + cls : '');
+    }
+    set('d-https', S.https ? 'نعم' : 'لأ', S.https ? 'ok' : 'bad');
+    set('d-gum', S.gum ? 'موجود' : 'مش موجود', S.gum ? 'ok' : 'bad');
+    set('d-perm', S.perm, S.perm === 'granted' ? 'ok' : (S.perm === 'denied' ? 'bad' : 'warn'));
+    set('d-policy', S.policy, S.policy === 'مسموح' ? 'ok' : (S.policy === 'ممنوع' ? 'bad' : 'warn'));
+    set('d-bd', S.bd ? 'موجود' : 'مش موجود', S.bd ? 'ok' : 'warn');
+    set('d-zx', S.zx ? 'اتحمّلت' : 'مش اتحمّلت', S.zx ? 'ok' : 'bad');
+    set('d-wv', S.webview ? 'نعم — افتح في كروم' : 'لأ', S.webview ? 'bad' : 'ok');
+    set('d-ua', navigator.userAgent, '');
+    document.getElementById('rep').value = reportText();
+  }
+
+  S.webview = isWebview();
+  if (S.webview) document.getElementById('alert').style.display = 'block';
+
+  if (navigator.permissions && navigator.permissions.query) {
+    try {
+      navigator.permissions.query({ name: 'camera' }).then(function (p) {
+        S.perm = p.state;
+        p.onchange = function () { S.perm = p.state; paint(); };
+        paint();
+      }).catch(function (e) { S.perm = 'مش متاح (' + (e && e.name) + ')'; paint(); });
+    } catch (e) { S.perm = 'مش متاح (' + (e && e.name) + ')'; }
+  } else { S.perm = 'المتصفح مش بيدعم السؤال عن الإذن'; }
+
+  try {
+    if (document.permissionsPolicy && document.permissionsPolicy.allowsFeature) {
+      S.policy = document.permissionsPolicy.allowsFeature('camera') ? 'مسموح' : 'ممنوع';
+    } else if (document.featurePolicy && document.featurePolicy.allowsFeature) {
+      S.policy = document.featurePolicy.allowsFeature('camera') ? 'مسموح' : 'ممنوع';
+    }
+  } catch (e) {}
+
+  paint();
+
+  function startDecode() {
+    var done = false;
+    var reader = null;
+    var deadline = 12000;
+    function success(code) {
+      if (done) return;
+      done = true;
+      S.camDecode = 'قرأت باركود: ' + code;
+      setStatus('الكاميرا شغالة وقرأت باركود: ' + code);
+      paint();
+    }
+    if ('BarcodeDetector' in window) {
+      try {
+        var det = new window.BarcodeDetector({ formats: ['code_128', 'code_39', 'qr_code', 'ean_13'] });
+        var iv = setInterval(function () {
+          if (done) { clearInterval(iv); return; }
+          if (vid.readyState < 2) return;
+          det.detect(vid).then(function (codes) {
+            if (codes && codes.length && codes[0].rawValue) success(codes[0].rawValue);
+          }).catch(function () {});
+        }, 350);
+      } catch (e) {
+        S.camDecode = 'BarcodeDetector فشل: ' + (e && e.message);
+      }
+    }
+    if (window.ZXing && window.ZXing.BrowserMultiFormatReader) {
+      try {
+        reader = new window.ZXing.BrowserMultiFormatReader(null, 350);
+        reader.decodeFromVideoElement(vid, function (a, b) {
+          var r = (a && a.getText) ? a : ((b && b.getText) ? b : null);
+          if (r) success(r.getText());
+        });
+      } catch (e) {
+        S.camDecode = 'ZXing فشل: ' + (e && e.message);
+      }
+    }
+    setTimeout(function () {
+      if (reader) { try { reader.reset(); } catch (e) {} }
+      if (!done) {
+        S.camDecode = 'الكاميرا شغالة بس ماقرأتش باركود في ' + Math.round(deadline / 1000) + ' ثواني';
+        setStatus('الكاميرا شغالة بس ماقرأتش باركود. قرّب الكارت وخليه في النص.');
+        paint();
+      }
+    }, deadline);
+  }
+
+  document.getElementById('btnCam').addEventListener('click', function () {
+    setStatus('بنحاول نفتح الكاميرا…');
+    S.cam = 'بنحاول…';
+    paint();
+    if (!S.gum) {
+      S.cam = 'فشلت: getUserMedia مش موجود في المتصفح ده';
+      setStatus('المتصفح ده مش بيدعم فتح الكاميرا من الصفحة. افتح في كروم.');
+      paint();
+      return;
+    }
+    navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: 'environment' } }, audio: false })
+      .then(function (st) {
+        stream = st;
+        vid.srcObject = st;
+        vid.style.display = 'block';
+        var p = vid.play();
+        if (p && p.catch) p.catch(function () {});
+        S.cam = 'نجحت — الكاميرا شغالة';
+        setStatus('الكاميرا شغالة. قرّب الباركود من الكاميرا.');
+        paint();
+        startDecode();
+      })
+      .catch(function (err) {
+        var name = (err && err.name) ? err.name : '(بدون اسم)';
+        var msg = (err && err.message) ? err.message : '(بدون رسالة)';
+        S.cam = 'فشلت: ' + name + ' — ' + msg;
+        setStatus('الكاميرا مش شغالة: ' + name);
+        paint();
+      });
+  });
+
+  document.getElementById('btnImg').addEventListener('click', function () {
+    setStatus('بنقرا صورة فيها باركود 1001…');
+    S.imgDecode = 'بنحاول…';
+    paint();
+    var img = new Image();
+    img.onload = function () {
+      var out = [];
+      var pending = 0;
+      var finished = false;
+      function finish() {
+        if (finished) return;
+        finished = true;
+        S.imgDecode = out.length ? out.join(' | ') : 'مقرأتش الباركود من الصورة';
+        setStatus(out.length ? ('القراءة من الصورة شغالة: ' + out.join(' | ')) : 'مقرأتش الباركود من الصورة');
+        paint();
+      }
+      if ('BarcodeDetector' in window) {
+        pending++;
+        try {
+          new window.BarcodeDetector({ formats: ['code_128', 'code_39', 'qr_code', 'ean_13'] }).detect(img)
+            .then(function (codes) {
+              out.push('BarcodeDetector: ' + ((codes && codes.length) ? codes[0].rawValue : 'مفيش نتيجة'));
+            })
+            .catch(function (e) { out.push('BarcodeDetector: خطأ ' + (e && e.name)); })
+            .then(function () { if (--pending === 0) finish(); });
+        } catch (e) { out.push('BarcodeDetector: خطأ ' + (e && e.message)); pending--; }
+      }
+      if (window.ZXing && window.ZXing.BrowserMultiFormatReader) {
+        pending++;
+        try {
+          new window.ZXing.BrowserMultiFormatReader().decodeFromImageElement(img)
+            .then(function (r) { out.push('ZXing: ' + r.getText()); })
+            .catch(function (e) { out.push('ZXing: مقراش (' + (e && e.name) + ')'); })
+            .then(function () { if (--pending === 0) finish(); });
+        } catch (e) { out.push('ZXing: خطأ ' + (e && e.message)); pending--; }
+      }
+      if (pending === 0) {
+        S.imgDecode = 'مفيش قارئ متاح على المتصفح ده';
+        setStatus('مفيش قارئ باركود متاح على المتصفح ده.');
+        paint();
+        return;
+      }
+      setTimeout(finish, 8000);
+    };
+    img.onerror = function () {
+      S.imgDecode = 'مش قادر أحمّل صورة الاختبار barcode1001.png';
+      setStatus('مش قادر أحمّل صورة الاختبار.');
+      paint();
+    };
+    img.src = BC_DATA;
+  });
+
+  document.getElementById('btnCopy').addEventListener('click', function () {
+    var txt = document.getElementById('rep').value;
+    function fallback() {
+      var ta = document.getElementById('rep');
+      ta.focus();
+      ta.select();
+      var ok = false;
+      try { ok = document.execCommand('copy'); } catch (e) {}
+      setStatus(ok ? 'اتنسخ التقرير' : 'حدد النص وانسخه بإيدك');
+    }
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(txt).then(function () { setStatus('اتنسخ التقرير'); }, fallback);
+    } else { fallback(); }
+  });
+
+  if (stream) { try { stream.getTracks().forEach(function (t) { t.stop(); }); } catch (e) {} }
+})();
+</script>
+</body>
+</html>
