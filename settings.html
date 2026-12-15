@@ -4,50 +4,84 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>إعدادات الحضور</title>
-<style>
-body{font-family:system-ui,"Segoe UI",Tahoma,Arial,sans-serif;background:#f4f6f9;color:#111;margin:0;padding:14px;font-size:17px}
-h1{font-size:24px;margin:0 0 12px}
-section{background:#fff;border-radius:14px;padding:14px 16px;margin-bottom:14px;box-shadow:0 1px 4px rgba(0,0,0,.08)}
-h2{font-size:18px;margin:0 0 12px}
-label{display:block;font-size:15px;color:#3d4b60;margin:10px 0 4px}
-input[type=time],input[type=number]{font-size:18px;padding:9px 10px;border:1px solid #cbd5e0;border-radius:10px;width:150px;direction:ltr;text-align:left}
-.days{display:flex;flex-wrap:wrap;gap:8px}
-.day{display:flex;align-items:center;gap:8px;background:#f0f4fa;border-radius:10px;padding:9px 12px;font-size:16px}
-.day input{width:20px;height:20px}
-.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
-button{font-size:18px;padding:14px;border-radius:12px;border:0;background:#1a56db;color:#fff;font-weight:800;width:100%;margin-top:6px}
-button.gray{background:#46536b}
-#msg{font-size:16px;font-weight:700;margin-top:10px;min-height:22px}
-.ok{color:#0a7c33}.bad{color:#b91c1c}
-</style>
+<script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+<link rel="stylesheet" href="./app.css">
 </head>
 <body>
-<h1>إعدادات الحضور</h1>
-<section>
-  <h2>الطابور</h2>
-  <label>وقت بداية الطابور</label>
-  <input type="time" id="startTime">
-  <label>مدة التأخير في الطابور (دقيقة)</label>
-  <input type="number" id="lateMinutes" min="0" max="180">
-</section>
-<section>
-  <h2>أيام الدراسة</h2>
-  <div class="days" id="days"></div>
-</section>
-<section>
-  <h2>الحصص</h2>
-  <label>مدة التأخير في الحصة (دقيقة)</label>
-  <input type="number" id="lessonLate" min="0" max="180">
-  <div class="grid" id="lessons" style="margin-top:12px"></div>
-</section>
-<button id="save">حفظ الإعدادات</button>
-<button id="reload" class="gray">إعادة القراءة من الشيت</button>
-<div id="msg"></div>
-<div style="margin-top:14px;font-size:15px"><a href="./index.html">صفحة المسح</a> · <a href="./report.html">التقارير</a></div>
+<div class="app">
+  <div class="schoolbar" id="schoolBar">
+    <div class="sb-line" id="sbGov"></div>
+    <div class="sb-line" id="sbAdmin"></div>
+    <div class="sb-school" id="sbSchool">نظام حضور الطلاب</div>
+    <div class="sb-desc" id="sbDesc"></div>
+    <span class="sb-gold"></span>
+  </div>
+
+  <div class="navlinks">
+    <a href="./index.html">صفحة المسح</a>
+    <a href="./reports.html">التقارير</a>
+  </div>
+
+  <section>
+    <h2>هوية المدرسة</h2>
+    <label>المحافظة</label>
+    <input type="text" id="governorate" style="width:100%">
+    <label>الإدارة التعليمية</label>
+    <input type="text" id="educationAdmin" style="width:100%">
+    <label>اسم المدرسة</label>
+    <input type="text" id="schoolName" style="width:100%">
+    <label>سطر الوصف (تحت اسم المدرسة)</label>
+    <input type="text" id="description" style="width:100%">
+  </section>
+
+  <section>
+    <h2>الطابور</h2>
+    <label>وقت بداية الطابور</label>
+    <input type="time" id="startTime">
+    <label>مدة التأخير في الطابور (دقيقة)</label>
+    <input type="number" id="lateMinutes" min="0" max="180">
+  </section>
+
+  <section>
+    <h2>أيام الدراسة</h2>
+    <div class="days" id="days"></div>
+  </section>
+
+  <section>
+    <h2>الحصص</h2>
+    <label>مدة التأخير في الحصة (دقيقة)</label>
+    <input type="number" id="lessonLate" min="0" max="180">
+    <div class="grid" id="lessons" style="margin-top:12px"></div>
+  </section>
+
+  <section>
+    <h2>التوقيعات</h2>
+    <label>اسم المعلم</label>
+    <input type="text" id="teacherName" style="width:100%">
+    <label>صورة توقيع المعلم (PNG)</label>
+    <input type="file" id="sigTeacherFile" accept="image/png,image/jpeg">
+    <div id="sigTeacherPrev" class="sigprev"></div>
+    <label>اسم مدير المدرسة</label>
+    <input type="text" id="principalName" style="width:100%">
+    <label>صورة توقيع المدير (PNG)</label>
+    <input type="file" id="sigPrincipalFile" accept="image/png,image/jpeg">
+    <div id="sigPrincipalPrev" class="sigprev"></div>
+  </section>
+
+  <section>
+    <h2>رفع ملف الطلاب</h2>
+    <div class="note" style="margin:0 0 10px">ملف Excel (xlsx / xls) أو CSV. الأعمدة: الكود، الاسم، الصف/المجموعة. الرفع بيستبدل تبويب «الطلاب» بالكامل بعد تأكيدك.</div>
+    <input type="file" id="studentsFile" accept=".xlsx,.xls,.csv">
+    <div id="preview" style="margin-top:12px"></div>
+  </section>
+
+  <button id="save">حفظ الإعدادات</button>
+  <div id="msg"></div>
+</div>
 <script>
 var API_URL = 'https://script.google.com/macros/s/AKfycbyxqfZjVnr-sPwZ8iaRYyWr8YybWWs7aVLSGSv-bx3tlPVW1gu4R55v8OKDP8IcKHsVNQ/exec';
-var STATE = null;
-function api(q) {
+var STATE = null, PENDING = null, SIG = { teacher: '', principal: '' };
+function apiGet(q) {
   return new Promise(function (resolve, reject) {
     var cb = '__cb' + Math.floor(Math.random() * 1e9);
     var s = document.createElement('script');
@@ -59,16 +93,39 @@ function api(q) {
     document.body.appendChild(s);
   });
 }
+function apiPost(payload) {
+  return fetch(API_URL, {
+    method: 'POST', mode: 'no-cors',
+    headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+    body: JSON.stringify(payload)
+  });
+}
 function msg(t, cls) { var m = document.getElementById('msg'); m.textContent = t; m.className = cls || ''; }
+function esc(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]; }); }
+function header(s) {
+  document.getElementById('sbGov').textContent = s.governorate || '';
+  document.getElementById('sbAdmin').textContent = s.educationAdmin || '';
+  document.getElementById('sbSchool').textContent = s.schoolName || 'نظام حضور الطلاب';
+  document.getElementById('sbDesc').textContent = s.description || '';
+}
 function fill(d) {
   STATE = d;
+  header(d);
+  document.getElementById('governorate').value = d.governorate || '';
+  document.getElementById('educationAdmin').value = d.educationAdmin || '';
+  document.getElementById('schoolName').value = d.schoolName || '';
+  document.getElementById('description').value = d.description || '';
+  document.getElementById('teacherName').value = d.teacherName || '';
+  document.getElementById('principalName').value = d.principalName || '';
   document.getElementById('startTime').value = d.startTime || '07:45';
   document.getElementById('lateMinutes').value = d.lateMinutes;
   document.getElementById('lessonLate').value = d.lessonLateMinutes;
+  SIG.teacher = d.signatureTeacher || '';
+  SIG.principal = d.signaturePrincipal || '';
+  showSig('teacher'); showSig('principal');
   var dh = '';
   for (var i = 0; i < d.days.length; i++) {
-    var day = d.days[i];
-    dh += '<label class="day"><input type="checkbox" data-day="' + day.name + '"' + (day.on ? ' checked' : '') + '><span>' + day.name + '</span></label>';
+    dh += '<label class="day"><input type="checkbox" data-day="' + d.days[i].name + '"' + (d.days[i].on ? ' checked' : '') + '><span>' + d.days[i].name + '</span></label>';
   }
   document.getElementById('days').innerHTML = dh;
   var lh = '';
@@ -77,9 +134,14 @@ function fill(d) {
   }
   document.getElementById('lessons').innerHTML = lh;
 }
+function showSig(which) {
+  var el = document.getElementById(which === 'teacher' ? 'sigTeacherPrev' : 'sigPrincipalPrev');
+  var v = SIG[which];
+  el.innerHTML = v ? '<img alt="توقيع" src="' + v + '">' : '<span class="note">مفيش صورة محفوظة</span>';
+}
 function load() {
   msg('بيقرا الإعدادات…');
-  api('action=getsettings').then(function (d) {
+  apiGet('action=getsettings').then(function (d) {
     if (!d || !d.ok) { msg('تعذر قراءة الإعدادات.', 'bad'); return; }
     fill(d);
     msg('الإعدادات محمّلة من الشيت.', 'ok');
@@ -91,10 +153,16 @@ function collect() {
   for (var i = 0; i < boxes.length; i++) { if (boxes[i].checked) days.push(boxes[i].getAttribute('data-day')); }
   var lessons = [];
   var times = document.querySelectorAll('#lessons input[type=time]');
-  for (var j = 0; j < times.length; j++) {
-    lessons.push({ no: Number(times[j].getAttribute('data-lesson')), start: times[j].value });
-  }
+  for (var j = 0; j < times.length; j++) { lessons.push({ no: Number(times[j].getAttribute('data-lesson')), start: times[j].value }); }
   return {
+    governorate: document.getElementById('governorate').value,
+    educationAdmin: document.getElementById('educationAdmin').value,
+    schoolName: document.getElementById('schoolName').value,
+    description: document.getElementById('description').value,
+    teacherName: document.getElementById('teacherName').value,
+    principalName: document.getElementById('principalName').value,
+    signatureTeacher: SIG.teacher,
+    signaturePrincipal: SIG.principal,
     startTime: document.getElementById('startTime').value,
     lateMinutes: Number(document.getElementById('lateMinutes').value),
     lessonLateMinutes: Number(document.getElementById('lessonLate').value),
@@ -102,20 +170,105 @@ function collect() {
     lessons: lessons
   };
 }
+function readImage(input, which) {
+  var f = input.files && input.files[0];
+  if (!f) return;
+  var img = new Image();
+  var fr = new FileReader();
+  fr.onload = function () {
+    img.onload = function () {
+      var maxW = 320, scale = Math.min(1, maxW / img.width);
+      var c = document.createElement('canvas');
+      c.width = Math.round(img.width * scale);
+      c.height = Math.round(img.height * scale);
+      c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+      SIG[which] = c.toDataURL('image/png');
+      showSig(which);
+      msg('صورة التوقيع اتقرأت — اضغط «حفظ الإعدادات» عشان تتخزن.', 'ok');
+    };
+    img.src = fr.result;
+  };
+  fr.readAsDataURL(f);
+}
+document.getElementById('sigTeacherFile').addEventListener('change', function () { readImage(this, 'teacher'); });
+document.getElementById('sigPrincipalFile').addEventListener('change', function () { readImage(this, 'principal'); });
 document.getElementById('save').addEventListener('click', function () {
   var s = collect();
   if (!s.studyDays) { msg('اختار يوم دراسة واحد على الأقل.', 'bad'); return; }
   msg('بيحفظ…');
-  api('action=savesettings&settings=' + encodeURIComponent(JSON.stringify(s))).then(function (r) {
-    if (r && r.ok) {
-      fill(r.saved);
-      msg('اتحفظ في تبويب «إعدادات».', 'ok');
-    } else {
-      msg('الحفظ فشل: ' + (r && r.error ? r.error : 'خطأ غير معروف'), 'bad');
-    }
-  }).catch(function () { msg('تعذر الاتصال بالسيرفر.', 'bad'); });
+  apiPost({ action: 'savesettings', settings: s }).then(function () {
+    setTimeout(function () {
+      apiGet('action=getsettings').then(function (d) {
+        if (d && d.ok) { fill(d); msg('اتحفظ في تبويب «إعدادات».', 'ok'); }
+        else msg('اتبعث لكن مش قادر أتأكد — افتح الصفحة تاني.', 'bad');
+      });
+    }, 1500);
+  }).catch(function () { msg('تعذر الحفظ — جرّب تاني.', 'bad'); });
 });
-document.getElementById('reload').addEventListener('click', load);
+document.getElementById('studentsFile').addEventListener('change', function () {
+  var f = this.files && this.files[0];
+  if (!f) return;
+  var fr = new FileReader();
+  fr.onload = function () {
+    try {
+      var wb = XLSX.read(fr.result, { type: 'array' });
+      var sh = wb.Sheets[wb.SheetNames[0]];
+      var rows = XLSX.utils.sheet_to_json(sh, { header: 1, blankrows: false, defval: '' });
+      buildPreview(rows);
+    } catch (e) { document.getElementById('preview').innerHTML = '<div class="note err">مش قادر أقرا الملف: ' + esc(e.message) + '</div>'; }
+  };
+  fr.readAsArrayBuffer(f);
+});
+function buildPreview(rows) {
+  if (!rows.length) { document.getElementById('preview').innerHTML = '<div class="note err">الملف فاضي.</div>'; return; }
+  var head = rows[0].map(function (h) { return String(h).trim(); });
+  function find(names) {
+    for (var i = 0; i < head.length; i++) {
+      for (var j = 0; j < names.length; j++) { if (head[i].indexOf(names[j]) >= 0) return i; }
+    }
+    return -1;
+  }
+  var ci = find(['كود', 'الكود', 'code']);
+  var ni = find(['اسم', 'الاسم', 'name']);
+  var gi = find(['صف', 'الصف', 'مجموعة', 'group']);
+  if (ci < 0 || ni < 0) {
+    document.getElementById('preview').innerHTML = '<div class="note err">الملف لازم يكون فيه عمود «الكود» وعمود «الاسم». الأعمدة اللي لقيتها: ' + esc(head.join(' · ')) + '</div>';
+    return;
+  }
+  var seen = {}, list = [], dup = 0, empty = 0, bad = 0;
+  for (var r = 1; r < rows.length; r++) {
+    var row = rows[r] || [];
+    var code = String(row[ci] == null ? '' : row[ci]).trim();
+    var name = String(row[ni] == null ? '' : row[ni]).trim();
+    var group = gi >= 0 ? String(row[gi] == null ? '' : row[gi]).trim() : '';
+    if (!code && !name) { empty++; continue; }
+    if (!code || !name) { bad++; continue; }
+    if (seen[code]) { dup++; continue; }
+    seen[code] = true;
+    list.push({ code: code, name: name, group: group });
+  }
+  PENDING = list;
+  var h = '<table><thead><tr><th>الكود</th><th>الاسم</th><th>الصف/المجموعة</th></tr></thead><tbody>';
+  var show = list.slice(0, 8);
+  for (var i = 0; i < show.length; i++) h += '<tr><td>' + esc(show[i].code) + '</td><td>' + esc(show[i].name) + '</td><td>' + esc(show[i].group) + '</td></tr>';
+  h += '</tbody></table>';
+  h += '<div class="note" style="margin-top:10px">الملف فيه ' + rows.length + ' صف · صالح: <b>' + list.length + '</b> · مكرر الكود: <b>' + dup + '</b> · صفوف فاضية: <b>' + empty + '</b>' + (bad ? ' · ناقص كود أو اسم: <b>' + bad + '</b>' : '') + '</div>';
+  h += '<button id="confirmUpload" style="margin-top:10px;width:100%">استبدل تبويب الطلاب بـ' + list.length + ' طالب</button>';
+  document.getElementById('preview').innerHTML = h;
+  document.getElementById('confirmUpload').addEventListener('click', function () {
+    if (!PENDING || !PENDING.length) return;
+    this.disabled = true;
+    msg('بيرفع الطلاب…');
+    apiPost({ action: 'savestudents', students: PENDING }).then(function () {
+      setTimeout(function () {
+        apiGet('action=students').then(function (r) {
+          var n = (r && r.students) ? r.students.length : 0;
+          msg('اتحفظ ' + n + ' طالب في تبويب «الطلاب».', n === PENDING.length ? 'ok' : 'bad');
+        });
+      }, 1800);
+    }).catch(function () { msg('الرفع فشل — جرّب تاني.', 'bad'); });
+  });
+}
 load();
 </script>
 </body>
