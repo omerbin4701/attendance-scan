@@ -3,7 +3,16 @@
   var overlay = null;
   function get() { try { return localStorage.getItem(KEY) || ''; } catch (e) { return ''; } }
   function set(v) { try { localStorage.setItem(KEY, v); } catch (e) {} }
-  function qs() { var c = get(); return c ? '&staff=' + encodeURIComponent(c) : ''; }
+  function did() {
+    var k = 'att_device_id', v = '';
+    try { v = localStorage.getItem(k) || ''; } catch (e) {}
+    if (!v) {
+      v = 'd' + Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
+      try { localStorage.setItem(k, v); } catch (e) {}
+    }
+    return v;
+  }
+  function qs() { var c = get(); return (c ? '&staff=' + encodeURIComponent(c) : '') + '&did=' + encodeURIComponent(did()); }
   function build(msg) {
     if (overlay) return overlay;
     overlay = document.createElement('div');
@@ -39,10 +48,11 @@
     return overlay;
   }
   window.attStaff = {
-    get: get, set: set, qs: qs, prompt: build,
+    get: get, set: set, qs: qs, did: did, prompt: build,
     handle: function (r) {
       if (r && r.ok === false && (r.error === 'unauthorized' || r.error === 'setup_required')) {
-        var m = (r.error === 'setup_required') ? 'النظام لسه مظبوطش — كود الموظف مش متسجل.' : 'الكود غلط. اكتب كود الموظف الصح.';
+        var m = (r.error === 'setup_required') ? 'النظام لسه مظبوطش — كود الموظف مش متسجل.'
+          : (r.error === 'locked' ? 'محاولات كتير غلط. استنى شوية وجرب تاني.' : 'الكود غلط. اكتب كود الموظف الصح.');
         build(m);
         return true;
       }
