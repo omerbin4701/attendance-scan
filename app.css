@@ -1,7 +1,7 @@
 @import url('https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&display=swap');
 :root{--navy:#123a5a;--navy2:#0d2c46;--teal:#0f8f8f;--gold:#c9a227;--bg:#f4f7fa;--surface:#fff;--ink:#12303f;--muted:#5b7183;--line:#dde5ee;--ok:#0f9d58;--late:#d98300;--bad:#c62828;--radius:16px;--shadow:0 2px 12px rgba(18,58,90,.08);--tap:48px}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-html,body{margin:0;padding:0}
+html,body{margin:0;padding:0;overflow-x:hidden;max-width:100%}
 body{font-family:'Cairo',system-ui,Tahoma,Arial,sans-serif!important;background:var(--bg)!important;color:var(--ink)!important;font-size:17px;line-height:1.7;direction:rtl}
 .app{max-width:760px;margin:0 auto;padding:0 14px 100px}
 h1,h2,h3{font-family:'Cairo',sans-serif;color:var(--navy)}
