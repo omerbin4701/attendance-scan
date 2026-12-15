@@ -459,7 +459,7 @@ function startCamera() {
 }
 
 function startDetect() {
-  if ('BarcodeDetector' in window) {
+  if (!window.__forceZx && 'BarcodeDetector' in window) {
     try {
       var det = new BarcodeDetector({ formats: ['code_128', 'code_39', 'qr_code', 'ean_13'] });
       camTimer = setInterval(function () {
@@ -529,6 +529,7 @@ api('action=config').then(function (r) {
   updateCloseLabel();
   refresh();
   setInterval(refresh, 15000);
+  if (qp.get('engine') === 'zxing') window.__forceZx = true;
   if (qp.get('autocam') === '1') setMode('camera');
 });
 
