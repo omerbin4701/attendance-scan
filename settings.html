@@ -1,0 +1,122 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>إعدادات الحضور</title>
+<style>
+body{font-family:system-ui,"Segoe UI",Tahoma,Arial,sans-serif;background:#f4f6f9;color:#111;margin:0;padding:14px;font-size:17px}
+h1{font-size:24px;margin:0 0 12px}
+section{background:#fff;border-radius:14px;padding:14px 16px;margin-bottom:14px;box-shadow:0 1px 4px rgba(0,0,0,.08)}
+h2{font-size:18px;margin:0 0 12px}
+label{display:block;font-size:15px;color:#3d4b60;margin:10px 0 4px}
+input[type=time],input[type=number]{font-size:18px;padding:9px 10px;border:1px solid #cbd5e0;border-radius:10px;width:150px;direction:ltr;text-align:left}
+.days{display:flex;flex-wrap:wrap;gap:8px}
+.day{display:flex;align-items:center;gap:8px;background:#f0f4fa;border-radius:10px;padding:9px 12px;font-size:16px}
+.day input{width:20px;height:20px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
+button{font-size:18px;padding:14px;border-radius:12px;border:0;background:#1a56db;color:#fff;font-weight:800;width:100%;margin-top:6px}
+button.gray{background:#46536b}
+#msg{font-size:16px;font-weight:700;margin-top:10px;min-height:22px}
+.ok{color:#0a7c33}.bad{color:#b91c1c}
+</style>
+</head>
+<body>
+<h1>إعدادات الحضور</h1>
+<section>
+  <h2>الطابور</h2>
+  <label>وقت بداية الطابور</label>
+  <input type="time" id="startTime">
+  <label>مدة التأخير في الطابور (دقيقة)</label>
+  <input type="number" id="lateMinutes" min="0" max="180">
+</section>
+<section>
+  <h2>أيام الدراسة</h2>
+  <div class="days" id="days"></div>
+</section>
+<section>
+  <h2>الحصص</h2>
+  <label>مدة التأخير في الحصة (دقيقة)</label>
+  <input type="number" id="lessonLate" min="0" max="180">
+  <div class="grid" id="lessons" style="margin-top:12px"></div>
+</section>
+<button id="save">حفظ الإعدادات</button>
+<button id="reload" class="gray">إعادة القراءة من الشيت</button>
+<div id="msg"></div>
+<div style="margin-top:14px;font-size:15px"><a href="./index.html">صفحة المسح</a> · <a href="./report.html">التقارير</a></div>
+<script>
+var API_URL = 'https://script.google.com/macros/s/AKfycbyxqfZjVnr-sPwZ8iaRYyWr8YybWWs7aVLSGSv-bx3tlPVW1gu4R55v8OKDP8IcKHsVNQ/exec';
+var STATE = null;
+function api(q) {
+  return new Promise(function (resolve, reject) {
+    var cb = '__cb' + Math.floor(Math.random() * 1e9);
+    var s = document.createElement('script');
+    var timer = setTimeout(function () { cleanup(); reject(new Error('timeout')); }, 25000);
+    function cleanup() { clearTimeout(timer); try { delete window[cb]; } catch (e) { window[cb] = undefined; } if (s.parentNode) s.parentNode.removeChild(s); }
+    window[cb] = function (r) { cleanup(); resolve(r); };
+    s.onerror = function () { cleanup(); reject(new Error('network')); };
+    s.src = API_URL + '?' + q + '&callback=' + cb;
+    document.body.appendChild(s);
+  });
+}
+function msg(t, cls) { var m = document.getElementById('msg'); m.textContent = t; m.className = cls || ''; }
+function fill(d) {
+  STATE = d;
+  document.getElementById('startTime').value = d.startTime || '07:45';
+  document.getElementById('lateMinutes').value = d.lateMinutes;
+  document.getElementById('lessonLate').value = d.lessonLateMinutes;
+  var dh = '';
+  for (var i = 0; i < d.days.length; i++) {
+    var day = d.days[i];
+    dh += '<label class="day"><input type="checkbox" data-day="' + day.name + '"' + (day.on ? ' checked' : '') + '><span>' + day.name + '</span></label>';
+  }
+  document.getElementById('days').innerHTML = dh;
+  var lh = '';
+  for (var j = 0; j < d.lessons.length; j++) {
+    lh += '<div><label>بداية الحصة ' + d.lessons[j].no + '</label><input type="time" data-lesson="' + d.lessons[j].no + '" value="' + (d.lessons[j].start || '') + '"></div>';
+  }
+  document.getElementById('lessons').innerHTML = lh;
+}
+function load() {
+  msg('بيقرا الإعدادات…');
+  api('action=getsettings').then(function (d) {
+    if (!d || !d.ok) { msg('تعذر قراءة الإعدادات.', 'bad'); return; }
+    fill(d);
+    msg('الإعدادات محمّلة من الشيت.', 'ok');
+  }).catch(function () { msg('تعذر الاتصال بالسيرفر.', 'bad'); });
+}
+function collect() {
+  var days = [];
+  var boxes = document.querySelectorAll('#days input[type=checkbox]');
+  for (var i = 0; i < boxes.length; i++) { if (boxes[i].checked) days.push(boxes[i].getAttribute('data-day')); }
+  var lessons = [];
+  var times = document.querySelectorAll('#lessons input[type=time]');
+  for (var j = 0; j < times.length; j++) {
+    lessons.push({ no: Number(times[j].getAttribute('data-lesson')), start: times[j].value });
+  }
+  return {
+    startTime: document.getElementById('startTime').value,
+    lateMinutes: Number(document.getElementById('lateMinutes').value),
+    lessonLateMinutes: Number(document.getElementById('lessonLate').value),
+    studyDays: days.join(','),
+    lessons: lessons
+  };
+}
+document.getElementById('save').addEventListener('click', function () {
+  var s = collect();
+  if (!s.studyDays) { msg('اختار يوم دراسة واحد على الأقل.', 'bad'); return; }
+  msg('بيحفظ…');
+  api('action=savesettings&settings=' + encodeURIComponent(JSON.stringify(s))).then(function (r) {
+    if (r && r.ok) {
+      fill(r.saved);
+      msg('اتحفظ في تبويب «إعدادات».', 'ok');
+    } else {
+      msg('الحفظ فشل: ' + (r && r.error ? r.error : 'خطأ غير معروف'), 'bad');
+    }
+  }).catch(function () { msg('تعذر الاتصال بالسيرفر.', 'bad'); });
+});
+document.getElementById('reload').addEventListener('click', load);
+load();
+</script>
+</body>
+</html>
