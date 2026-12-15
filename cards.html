@@ -33,8 +33,48 @@ button,.btn{padding:10px 14px;border:0;border-radius:10px;background:#1d4ed8;col
   .card .code{font-size:19px;margin-top:6px;letter-spacing:2px}
 }
 </style>
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="./app.css">
 </head>
 <body>
+<div class="schoolbar" id="schoolBar">
+  <div class="sb-line" id="sbGov"></div>
+  <div class="sb-line" id="sbAdmin"></div>
+  <div class="sb-school" id="sbSchool">نظام حضور الطلاب</div>
+  <div class="sb-desc" id="sbDesc"></div>
+  <span class="sb-gold"></span>
+</div>
+<script>
+(function () {
+  var API = 'https://script.google.com/macros/s/AKfycbyxqfZjVnr-sPwZ8iaRYyWr8YybWWs7aVLSGSv-bx3tlPVW1gu4R55v8OKDP8IcKHsVNQ/exec';
+  function fill(s) {
+    if (!s) return;
+    document.getElementById('sbGov').textContent = s.governorate || '';
+    document.getElementById('sbAdmin').textContent = s.educationAdmin || '';
+    document.getElementById('sbSchool').textContent = s.schoolName || 'نظام حضور الطلاب';
+    document.getElementById('sbDesc').textContent = s.description || '';
+  }
+  function fallback() {
+    var x = new XMLHttpRequest();
+    x.open('GET', './school.json', true);
+    x.onload = function () { try { fill(JSON.parse(x.responseText)); } catch (e) {} };
+    x.send();
+  }
+  var cb = '__hdr' + Math.floor(Math.random() * 1e9);
+  var s = document.createElement('script');
+  var done = false;
+  var t = setTimeout(function () { if (!done) { done = true; fallback(); } }, 6000);
+  window[cb] = function (r) {
+    done = true; clearTimeout(t);
+    var sc = (r && (r.school || (r.ok ? r : null))) || null;
+    if (sc && sc.schoolName) fill(sc); else fallback();
+  };
+  s.src = API + '?action=getsettings&callback=' + cb;
+  s.onerror = function () { if (!done) { done = true; fallback(); } };
+  document.body.appendChild(s);
+})();
+</script>
+
 <div class="wrap">
   <h1 class="noprint">كروت حضور الطلاب</h1>
   <p class="hint noprint" id="hint">جاري تحميل الطلاب…</p>
@@ -148,6 +188,28 @@ api('action=students').then(function (r) {
     hint.textContent = 'خطأ في تحميل الطلاب: ' + (r && r.error ? r.error : 'unknown');
   }
 });
+</script>
+<div class="print-foot" id="printFoot">
+  <div class="sig"><div class="line" id="sigT"></div><div>توقيع المعلم: <span id="footTeacher"></span></div></div>
+  <div class="sig"><div class="line" id="sigP"></div><div>مدير المدرسة: <span id="footPrincipal"></span></div></div>
+</div>
+<script>
+(function () {
+  var API = 'https://script.google.com/macros/s/AKfycbyxqfZjVnr-sPwZ8iaRYyWr8YybWWs7aVLSGSv-bx3tlPVW1gu4R55v8OKDP8IcKHsVNQ/exec';
+  var cb = '__ft' + Math.floor(Math.random() * 1e9);
+  window[cb] = function (r) {
+    var sc = (r && (r.school || r)) || {};
+    var t = document.getElementById('footTeacher'); if (t) t.textContent = sc.teacherName || '';
+    var p = document.getElementById('footPrincipal'); if (p) p.textContent = sc.principalName || '';
+    var a = document.getElementById('sigT');
+    if (a && sc.signatureTeacher) a.innerHTML = '<img alt="" src="' + sc.signatureTeacher + '">';
+    var b = document.getElementById('sigP');
+    if (b && sc.signaturePrincipal) b.innerHTML = '<img alt="" src="' + sc.signaturePrincipal + '">';
+  };
+  var s = document.createElement('script');
+  s.src = API + '?action=report&callback=' + cb;
+  document.body.appendChild(s);
+})();
 </script>
 </body>
 </html>
