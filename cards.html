@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>كروت حضور الطلاب</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;font-family:'Segoe UI',Tahoma,Arial,sans-serif;background:#f4f7fb;color:#0f172a}
+.wrap{max-width:1100px;margin:0 auto;padding:18px}
+h1{font-size:22px;margin:0 0 4px}
+.hint{color:#64748b;font-size:14px;margin:0 0 14px}
+.row{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:16px}
+#q{flex:1;min-width:200px;padding:10px 12px;border:1px solid #cbd5e1;border-radius:10px;font-size:15px}
+button,.btn{padding:10px 14px;border:0;border-radius:10px;background:#1d4ed8;color:#fff;font-size:15px;cursor:pointer;text-decoration:none;display:inline-block}
+.btn.ghost{background:#e2e8f0;color:#0f172a}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:12px}
+.card{background:#fff;border:1px solid #dbe3ee;border-radius:14px;padding:12px;text-align:center;break-inside:avoid}
+.card .nm{font-weight:700;font-size:17px;margin-bottom:2px}
+.card .grp{color:#64748b;font-size:13px;margin-bottom:8px}
+.card svg{max-width:100%;height:auto}
+.card .code{font-family:'Courier New',monospace;letter-spacing:3px;font-size:20px;font-weight:700;margin-top:8px;color:#111}
+.empty{text-align:center;color:#64748b;padding:30px}
+@media print{
+  @page{size:A4;margin:10mm}
+  body{background:#fff}
+  .noprint{display:none!important}
+  .wrap{padding:0;max-width:none}
+  .grid{grid-template-columns:repeat(2,1fr);gap:8px}
+  .card{border:1px dashed #94a3b8;padding:8px 10px;break-inside:avoid;page-break-inside:avoid}
+  .card .nm{font-size:15px}
+  .card .grp{font-size:12px;margin-bottom:4px}
+  .card .code{font-size:19px;margin-top:6px;letter-spacing:2px}
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1 class="noprint">كروت حضور الطلاب</h1>
+  <p class="hint noprint" id="hint">جاري تحميل الطلاب…</p>
+  <div class="row noprint">
+    <input id="q" placeholder="ابحث بالاسم أو الكود">
+    <button id="printBtn">طباعة الكروت</button>
+    <a class="btn ghost" href="./index.html">صفحة المسح</a>
+  </div>
+  <div id="grid" class="grid"></div>
+</div>
+<script>
+var API_URL = 'https://script.google.com/macros/s/AKfycbyxqfZjVnr-sPwZ8iaRYyWr8YybWWs7aVLSGSv-bx3tlPVW1gu4R55v8OKDP8IcKHsVNQ/exec';
+var C128 = [11011001100,11001101100,11001100110,10010011000,10010001100,10001001100,10011001000,10011000100,10001100100,11001001000,11001000100,11000100100,10110011100,10011011100,10011001110,10111001100,10011101100,10011100110,11001110010,11001011100,11001001110,11011100100,11001110100,11101101110,11101001100,11100101100,11100100110,11101100100,11100110100,11100110010,11011011000,11011000110,11000110110,10100011000,10001011000,10001000110,10110001000,10001101000,10001100010,11010001000,11000101000,11000100010,10110111000,10110001110,10001101110,10111011000,10111000110,10001110110,11101110110,11010001110,11000101110,11011101000,11011100010,11011101110,11101011000,11101000110,11100010110,11101101000,11101100010,11100011010,11101111010,11001000010,11110001010,10100110000,10100001100,10010110000,10010000110,10000101100,10000100110,10110010000,10110000100,10011010000,10011000010,10000110100,10000110010,11000010010,11001010000,11110111010,11000010100,10001111010,10100111100,10010111100,10010011110,10111100100,10011110100,10011110010,11110100100,11110010100,11110010010,11011011110,11011110110,11110110110,10101111000,10100011110,10001011110,10111101000,10111100010,11110101000,11110100010,10111011110,10111101110,11101011110,11110101110,11010000100,11010010000,11010011100,1100011101011];
+
+var all = [];
+var grid = document.getElementById('grid');
+var hint = document.getElementById('hint');
+
+function esc(s) {
+  return String(s === null || s === undefined ? '' : s)
+    .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+}
+
+function code128bits(text) {
+  var codes = [104];
+  var i, c;
+  for (i = 0; i < text.length; i++) {
+    c = text.charCodeAt(i);
+    if (c < 32 || c > 126) throw new Error('bad char');
+    codes.push(c - 32);
+  }
+  var sum = codes[0];
+  for (i = 1; i < codes.length; i++) sum += codes[i] * i;
+  codes.push(sum % 103);
+  codes.push(106);
+  var bits = '';
+  for (i = 0; i < codes.length; i++) bits += String(C128[codes[i]]);
+  return bits;
+}
+
+function barcodeSVG(text, moduleWidth) {
+  var mw = moduleWidth || 2;
+  var bits = code128bits(text);
+  var quiet = 10;
+  var total = bits.length + quiet * 2;
+  var h = 70;
+  var parts = [];
+  var i = 0;
+  while (i < bits.length) {
+    if (bits.charAt(i) === '1') {
+      var j = i;
+      while (j < bits.length && bits.charAt(j) === '1') j++;
+      parts.push('<rect x="' + (quiet + i) + '" y="0" width="' + (j - i) + '" height="' + h + '"/>');
+      i = j;
+    } else {
+      i++;
+    }
+  }
+  return '<svg xmlns="http://www.w3.org/2000/svg" width="' + (total * mw) + '" height="' + h +
+    '" viewBox="0 0 ' + total + ' ' + h + '" shape-rendering="crispEdges" fill="#000">' +
+    parts.join('') + '</svg>';
+}
+
+function render(list) {
+  var html = '';
+  for (var i = 0; i < list.length; i++) {
+    var s = list[i];
+    var svg = '';
+    try { svg = barcodeSVG(s.code, 2); } catch (e) { svg = ''; }
+    html += '<div class="card">' +
+      '<div class="nm">' + esc(s.name) + '</div>' +
+      '<div class="grp">' + esc(s.group) + '</div>' +
+      svg +
+      '<div class="code">' + esc(s.code) + '</div>' +
+      '</div>';
+  }
+  grid.innerHTML = html;
+}
+
+function applyFilter() {
+  var q = document.getElementById('q').value.trim().toLowerCase();
+  if (!q) { render(all); return; }
+  var out = [];
+  for (var i = 0; i < all.length; i++) {
+    if ((all[i].name || '').toLowerCase().indexOf(q) >= 0 || (all[i].code || '').toLowerCase().indexOf(q) >= 0) out.push(all[i]);
+  }
+  render(out);
+}
+
+function api(params) {
+  return new Promise(function (resolve) {
+    var cb = 'cb' + Math.floor(Math.random() * 1e9);
+    var sc = document.createElement('script');
+    var timer = setTimeout(function () { delete window[cb]; resolve({ ok: false, error: 'timeout' }); }, 20000);
+    window[cb] = function (data) { clearTimeout(timer); delete window[cb]; resolve(data); };
+    sc.src = API_URL + '?' + params + '&callback=' + cb + '&_=' + Date.now();
+    sc.onerror = function () { clearTimeout(timer); resolve({ ok: false, error: 'network' }); };
+    document.body.appendChild(sc);
+  });
+}
+
+document.getElementById('q').addEventListener('input', applyFilter);
+document.getElementById('printBtn').addEventListener('click', function () { window.print(); });
+
+api('action=students').then(function (r) {
+  if (r && r.ok && r.students) {
+    all = r.students;
+    hint.textContent = 'عدد الطلاب: ' + all.length + ' — اطبع الكروت ووزّعها على الطلاب.';
+    render(all);
+  } else {
+    hint.textContent = 'خطأ في تحميل الطلاب: ' + (r && r.error ? r.error : 'unknown');
+  }
+});
+</script>
+</body>
+</html>
