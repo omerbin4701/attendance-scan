@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>تقرير الحضور</title>
+<style>
+body{font-family:system-ui,"Segoe UI",Tahoma,Arial,sans-serif;background:#f4f6f9;color:#111;margin:0;padding:14px;font-size:17px}
+h1{font-size:24px;margin:0 0 4px}
+.sub{color:#5a6b82;font-size:14px;margin-bottom:14px}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-bottom:16px}
+.card{background:#fff;border-radius:14px;padding:12px 14px;box-shadow:0 1px 4px rgba(0,0,0,.08)}
+.card .n{font-size:26px;font-weight:800}
+.card .t{font-size:13px;color:#5a6b82}
+section{background:#fff;border-radius:14px;padding:12px 14px;margin-bottom:14px;box-shadow:0 1px 4px rgba(0,0,0,.08)}
+h2{font-size:18px;margin:4px 0 10px}
+table{width:100%;border-collapse:collapse;font-size:15px}
+th,td{padding:8px 6px;border-bottom:1px solid #e6eaf0;text-align:right}
+th{background:#f0f4fa;font-size:14px}
+tr.abs td{background:#fff1f1}
+.bad{color:#b91c1c;font-weight:800}.good{color:#0a7c33;font-weight:800}
+button{font-size:16px;padding:11px 14px;border-radius:12px;border:0;background:#1a56db;color:#fff;font-weight:700;margin:0 0 10px 8px}
+button.gray{background:#46536b}
+.empty{color:#5a6b82}
+@media print{body{background:#fff}button{display:none}section,.card{box-shadow:none;border:1px solid #ddd}}
+</style>
+</head>
+<body>
+<h1>تقرير الحضور</h1>
+<div class="sub" id="sub">بيحمّل…</div>
+<button id="csv">تصدير CSV</button>
+<button id="pdf" class="gray">طباعة / PDF</button>
+<div class="cards" id="cards"></div>
+<section>
+  <h2>غياب النهاردة</h2>
+  <div id="absentToday"><div class="empty">بيحمّل…</div></div>
+</section>
+<section>
+  <h2>عدد أيام الغياب لكل طالب</h2>
+  <div id="perStudent"><div class="empty">بيحمّل…</div></div>
+</section>
+<div class="sub"><a href="./index.html">صفحة المسح</a> · <a href="./cards.html">كروت الطلاب</a> · <a href="./diag.html">تشخيص الكاميرا</a></div>
+<script>
+var API_URL = 'https://script.google.com/macros/s/AKfycbyxqfZjVnr-sPwZ8iaRYyWr8YybWWs7aVLSGSv-bx3tlPVW1gu4R55v8OKDP8IcKHsVNQ/exec';
+var DATA = null;
+function api(q) {
+  return new Promise(function (resolve, reject) {
+    var cb = '__cb' + Math.floor(Math.random() * 1e9);
+    var s = document.createElement('script');
+    var timer = setTimeout(function () { cleanup(); reject(new Error('timeout')); }, 20000);
+    function cleanup() { clearTimeout(timer); try { delete window[cb]; } catch (e) { window[cb] = undefined; } if (s.parentNode) s.parentNode.removeChild(s); }
+    window[cb] = function (r) { cleanup(); resolve(r); };
+    s.onerror = function () { cleanup(); reject(new Error('network')); };
+    s.src = API_URL + '?' + q + '&callback=' + cb;
+    document.body.appendChild(s);
+  });
+}
+function esc(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]; }); }
+function render(d) {
+  DATA = d;
+  document.getElementById('sub').textContent = 'يوم ' + d.date + ' · ' + d.totalStudents + ' طالب · أيام محسوبة: ' + d.daysCounted + ' · بداية الطابور ' + d.queueStart + ' · تأخير الحصة ' + d.lessonLateMinutes + ' دقيقة';
+  document.getElementById('cards').innerHTML =
+    '<div class="card"><div class="n bad">' + d.absentTodayCount + '</div><div class="t">غياب النهاردة</div></div>' +
+    '<div class="card"><div class="n good">' + d.presentTodayCount + '</div><div class="t">حضور النهاردة</div></div>' +
+    '<div class="card"><div class="n">' + d.rateToday + '%</div><div class="t">نسبة الحضور النهاردة</div></div>' +
+    '<div class="card"><div class="n">' + d.rateOverall + '%</div><div class="t">نسبة الحضور العامة</div></div>' +
+    '<div class="card"><div class="n">' + d.queueToday + '</div><div class="t">مسح الطابور النهاردة</div></div>';
+  var a = document.getElementById('absentToday');
+  if (d.pending) {
+    a.innerHTML = '<div class="empty">لسه الحصة التانية مابدأتش — الغياب بيتحسب بعد بداية الحصة ٢.</div>';
+  } else if (!d.absentToday.length) {
+    a.innerHTML = '<div class="empty">مفيش غياب النهاردة.</div>';
+  } else {
+    var h = '<table><thead><tr><th>الكود</th><th>الاسم</th><th>الصف/المجموعة</th></tr></thead><tbody>';
+    for (var i = 0; i < d.absentToday.length; i++) {
+      h += '<tr class="abs"><td>' + esc(d.absentToday[i].code) + '</td><td>' + esc(d.absentToday[i].name) + '</td><td>' + esc(d.absentToday[i].group) + '</td></tr>';
+    }
+    a.innerHTML = h + '</tbody></table>';
+  }
+  var h2 = '<table><thead><tr><th>الاسم</th><th>الكود</th><th>أيام الغياب</th><th>أيام الحضور</th><th>نسبة الحضور</th></tr></thead><tbody>';
+  for (var j = 0; j < d.perStudent.length; j++) {
+    var p = d.perStudent[j];
+    var cls = p.absentDays > 0 ? ' class="abs"' : '';
+    h2 += '<tr' + cls + '><td>' + esc(p.name) + '</td><td>' + esc(p.code) + '</td><td class="bad">' + p.absentDays + '</td><td>' + p.presentDays + '</td><td>' + (p.rate === null ? '—' : p.rate + '%') + '</td></tr>';
+  }
+  document.getElementById('perStudent').innerHTML = h2 + '</tbody></table>';
+}
+function csv() {
+  if (!DATA) return;
+  var rows = [['الكود', 'الاسم', 'الصف/المجموعة', 'أيام الغياب', 'أيام الحضور', 'نسبة الحضور', 'غايب النهاردة']];
+  var absentSet = {};
+  for (var i = 0; i < DATA.absentToday.length; i++) absentSet[DATA.absentToday[i].code] = true;
+  for (var j = 0; j < DATA.perStudent.length; j++) {
+    var p = DATA.perStudent[j];
+    rows.push([p.code, p.name, p.group, p.absentDays, p.presentDays, p.rate === null ? '' : p.rate, absentSet[p.code] ? 'نعم' : 'لأ']);
+  }
+  var out = rows.map(function (r) { return r.map(function (c) { return '"' + String(c).replace(/"/g, '""') + '"'; }).join(','); }).join('\r\n');
+  var blob = new Blob(['\ufeff' + out], { type: 'text/csv;charset=utf-8;' });
+  var a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = 'attendance-report-' + DATA.date + '.csv';
+  document.body.appendChild(a);
+  a.click();
+}
+document.getElementById('csv').addEventListener('click', csv);
+document.getElementById('pdf').addEventListener('click', function () { window.print(); });
+api('action=report').then(render).catch(function () {
+  document.getElementById('sub').textContent = 'تعذر تحميل التقرير — جرّب تحديث الصفحة.';
+});
+</script>
+</body>
+</html>
