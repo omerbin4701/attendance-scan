@@ -107,7 +107,8 @@ tbody tr:nth-child(even) td{background:#fafcfe}
   .cards .card{padding:8px!important;border-radius:10px!important}
   .card .n{font-size:19px!important;color:#000!important}
   .card .t{font-size:9.5pt!important;color:#000!important}
-  .noprint{display:none!important}
+  .noprint,.todo{display:none!important}
+  .bar i{background:#000!important}
   .bad,.good,.recent li .s,.card .n.bad,.card .n.good{color:#000!important;font-weight:800!important}
   a{color:#000!important;text-decoration:none!important}
 }
