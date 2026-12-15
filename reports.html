@@ -82,7 +82,6 @@ button.gray{background:#46536b}
 <button id="csv">تصدير CSV</button>
 <button id="xls" class="gray">تصدير Excel</button>
 <button id="pdf" class="gray">طباعة / PDF</button>
-<button id="refresh" class="gray">تحديث</button>
 <div class="cards" id="cards"></div>
 <section>
   <h2>غياب النهاردة</h2>
@@ -200,7 +199,6 @@ document.getElementById('xls').addEventListener('click', xls);
 document.getElementById('applyRange').addEventListener('click', load);
 document.getElementById('csv').addEventListener('click', csv);
 document.getElementById('pdf').addEventListener('click', function () { window.print(); });
-document.getElementById('refresh').addEventListener('click', load);
 (function () {
   var t = todayStr();
   if (!document.getElementById('fromDate').value) document.getElementById('fromDate').value = t;
