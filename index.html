@@ -518,11 +518,27 @@ document.getElementById('camBtn').addEventListener('click', function () {
 
 api('action=config').then(function (r) {
   if (r && r.ok && r.config && r.config.maxLessons) maxLessons = r.config.maxLessons;
+  var qp = new URLSearchParams(location.search);
+  if (qp.get('kind') === 'lesson') {
+    kind = 'lesson';
+    var ln = Number(qp.get('lesson'));
+    if (ln >= 1 && ln <= maxLessons) lesson = ln;
+  }
   buildLessons();
+  updateLessonUI();
   updateCloseLabel();
   refresh();
   setInterval(refresh, 15000);
+  if (qp.get('autocam') === '1') setMode('camera');
 });
+
+function updateLessonUI() {
+  var btns = document.querySelectorAll('.kind button');
+  for (var i = 0; i < btns.length; i++) {
+    btns[i].className = (btns[i].getAttribute('data-k') === kind) ? 'on' : '';
+  }
+  lessonsEl.style.display = (kind === 'lesson') ? 'flex' : 'none';
+}
 
 codeEl.focus();
 </script>
