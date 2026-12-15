@@ -35,6 +35,7 @@ button,.btn{padding:10px 14px;border:0;border-radius:10px;background:#1d4ed8;col
 </style>
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="./app.css">
+<script src="./auth.js"></script>
 </head>
 <body>
 <div class="schoolbar" id="schoolBar">
@@ -169,8 +170,8 @@ function api(params) {
     var cb = 'cb' + Math.floor(Math.random() * 1e9);
     var sc = document.createElement('script');
     var timer = setTimeout(function () { delete window[cb]; resolve({ ok: false, error: 'timeout' }); }, 20000);
-    window[cb] = function (data) { clearTimeout(timer); delete window[cb]; resolve(data); };
-    sc.src = API_URL + '?' + params + '&callback=' + cb + '&_=' + Date.now();
+    window[cb] = function (data) { clearTimeout(timer); delete window[cb]; if (window.attStaff && attStaff.handle(data)) { resolve(null); return; } resolve(data); };
+    sc.src = API_URL + '?' + params + (window.attStaff ? attStaff.qs() : '') + '&callback=' + cb + '&_=' + Date.now();
     sc.onerror = function () { clearTimeout(timer); resolve({ ok: false, error: 'network' }); };
     document.body.appendChild(sc);
   });
