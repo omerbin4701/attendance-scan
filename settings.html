@@ -95,7 +95,7 @@ function apiGet(q) {
   });
 }
 function apiPost(payload) {
-  if (window.attStaff && !payload.staff) payload.staff = attStaff.get();
+  if (window.attStaff) { if (!payload.staff) payload.staff = attStaff.get(); if (!payload.did) payload.did = attStaff.did(); }
   return fetch(API_URL, {
     method: 'POST', mode: 'no-cors',
     headers: { 'Content-Type': 'text/plain;charset=utf-8' },
