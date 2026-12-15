@@ -70,6 +70,12 @@ input:focus{border-color:var(--teal)!important;outline:none!important}
 .day input{accent-color:var(--teal)}
 #save{position:fixed;left:14px;right:14px;bottom:14px;max-width:732px;margin:0 auto;z-index:30;box-shadow:0 8px 24px rgba(18,58,90,.28)!important}
 #msg{font-size:15px!important}
+
+/* form layout */
+label{display:block!important;margin:14px 0 6px!important}
+input[type=time],input[type=number],input[type=text]{width:100%!important;max-width:340px}
+@media(max-width:480px){input[type=time],input[type=number],input[type=text]{max-width:100%}.days{gap:6px!important}.day{padding:8px 10px!important;font-size:14px!important}}
+
 /* reports */
 .cards{gap:12px!important}
 .cards .card{padding:16px!important;margin:0!important}
