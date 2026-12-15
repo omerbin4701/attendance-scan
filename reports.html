@@ -28,6 +28,8 @@ button.gray{background:#46536b}
 </style>
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="./app.css">
+<style>.rangefilter{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:0 0 10px}.rangefilter label{display:inline-block!important;margin:0!important}.rangefilter input{max-width:170px}</style>
+<script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
 <script src="./auth.js"></script>
 </head>
 <body>
@@ -72,7 +74,13 @@ button.gray{background:#46536b}
 
 <h1>تقارير الحضور</h1>
 <div class="sub" id="sub">بيحمّل…</div>
+<div class="rangefilter">
+  <label>من تاريخ</label><input type="date" id="fromDate">
+  <label>إلى تاريخ</label><input type="date" id="toDate">
+  <button id="applyRange">تحديث</button>
+</div>
 <button id="csv">تصدير CSV</button>
+<button id="xls" class="gray">تصدير Excel</button>
 <button id="pdf" class="gray">طباعة / PDF</button>
 <button id="refresh" class="gray">تحديث</button>
 <div class="cards" id="cards"></div>
@@ -112,13 +120,17 @@ function esc(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function 
 function render(d, s) {
   DATA = d; SUM = s;
   var late = s && s.late ? s.late : 0;
-  document.getElementById('sub').textContent = 'يوم ' + d.date + ' · ' + d.totalStudents + ' طالب · أيام محسوبة: ' + d.daysCounted + ' · الطابور ' + d.queueStart + ' · تأخير الحصة ' + d.lessonLateMinutes + ' دقيقة';
+  document.getElementById('sub').textContent = 'من ' + (d.from || d.date) + ' إلى ' + (d.to || d.date) + ' · ' + d.totalStudents + ' طالب · أيام محسوبة: ' + d.daysCounted + ' · الطابور ' + d.queueStart + ' · تأخير الحصة ' + d.lessonLateMinutes + ' دقيقة';
+  var totalAbsentDays = 0;
+  for (var z = 0; z < d.perStudent.length; z++) totalAbsentDays += d.perStudent[z].absentDays;
   document.getElementById('cards').innerHTML =
     '<div class="card"><div class="n good">' + d.presentTodayCount + '</div><div class="t">حضور النهاردة</div></div>' +
     '<div class="card"><div class="n">' + late + '</div><div class="t">متأخرين في الطابور</div></div>' +
     '<div class="card"><div class="n bad">' + d.absentTodayCount + '</div><div class="t">غياب النهاردة</div></div>' +
     '<div class="card"><div class="n">' + d.rateToday + '%</div><div class="t">نسبة الحضور النهاردة</div></div>' +
-    '<div class="card"><div class="n">' + d.rateOverall + '%</div><div class="t">نسبة الحضور العامة</div></div>';
+    '<div class="card"><div class="n">' + d.rateOverall + '%</div><div class="t">نسبة الحضور العامة</div></div>' +
+    '<div class="card"><div class="n">' + totalAbsentDays + '</div><div class="t">إجمالي أيام الغياب</div></div>' +
+    '<div class="card"><div class="n">' + (d.lateTotal || 0) + '</div><div class="t">تأخير الطابور في الفترة</div></div>';
   var a = document.getElementById('absentToday');
   if (d.pending) a.innerHTML = '<div class="empty">لسه الحصة التانية مابدأتش (أو النهاردة مش يوم دراسة) — الغياب بيتحسب بعد بداية الحصة ٢.</div>';
   else if (!d.absentToday.length) a.innerHTML = '<div class="empty">مفيش غياب النهاردة.</div>';
@@ -143,9 +155,16 @@ function render(d, s) {
   }
   document.getElementById('perStudent').innerHTML = p + '</tbody></table>';
 }
+function todayStr() {
+  var d = new Date();
+  function p2(n) { return (n < 10 ? '0' : '') + n; }
+  return d.getFullYear() + '-' + p2(d.getMonth() + 1) + '-' + p2(d.getDate());
+}
 function load() {
   document.getElementById('sub').textContent = 'بيحمّل…';
-  Promise.all([api('action=report'), api('action=summary&kind=morning')]).then(function (r) {
+  var f = document.getElementById('fromDate').value || todayStr();
+  var t = document.getElementById('toDate').value || todayStr();
+  Promise.all([api('action=report&from=' + encodeURIComponent(f) + '&to=' + encodeURIComponent(t)), api('action=summary&kind=morning')]).then(function (r) {
     render(r[0], r[1] && r[1].ok ? r[1].summary : null);
   }).catch(function () { document.getElementById('sub').textContent = 'تعذر تحميل التقرير — جرّب تحديث الصفحة.'; });
 }
@@ -164,9 +183,29 @@ function csv() {
   document.body.appendChild(a);
   a.click();
 }
+function xls() {
+  if (!DATA) return;
+  var rows = [['الكود','الاسم','الصف/المجموعة','أيام الغياب','أيام الحضور','نسبة الحضور','تواريخ الغياب']];
+  for (var i = 0; i < DATA.perStudent.length; i++) {
+    var p = DATA.perStudent[i];
+    rows.push([p.code, p.name, p.group, p.absentDays, p.presentDays, p.rate === null ? '' : p.rate, (p.absentDates || []).join(' , ')]);
+  }
+  var wb = XLSX.utils.book_new();
+  var ws = XLSX.utils.aoa_to_sheet(rows);
+  XLSX.utils.book_append_sheet(wb, ws, 'الحضور');
+  var name = 'attendance-' + (DATA.from || DATA.date) + '_' + (DATA.to || DATA.date) + '.xlsx';
+  XLSX.writeFile(wb, name);
+}
+document.getElementById('xls').addEventListener('click', xls);
+document.getElementById('applyRange').addEventListener('click', load);
 document.getElementById('csv').addEventListener('click', csv);
 document.getElementById('pdf').addEventListener('click', function () { window.print(); });
 document.getElementById('refresh').addEventListener('click', load);
+(function () {
+  var t = todayStr();
+  if (!document.getElementById('fromDate').value) document.getElementById('fromDate').value = t;
+  if (!document.getElementById('toDate').value) document.getElementById('toDate').value = t;
+})();
 load();
 </script>
 <div class="print-foot" id="printFoot">
