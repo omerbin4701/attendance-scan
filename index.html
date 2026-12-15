@@ -70,6 +70,7 @@ header{display:flex;justify-content:space-between;align-items:center;gap:10px;ma
 </style>
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="./app.css">
+<script src="./auth.js"></script>
 </head>
 <body>
 <div class="schoolbar" id="schoolBar">
@@ -210,11 +211,12 @@ function api(params) {
       resolve({ ok: false, error: 'timeout' });
     }, 20000);
     window[cb] = function (data) {
+      if (window.attStaff && attStaff.handle(data)) { clearTimeout(timer); delete window[cb]; reject(new Error('auth')); return; }
       clearTimeout(timer);
       delete window[cb];
       resolve(data);
     };
-    s.src = API_URL + '?' + params + '&callback=' + cb + '&_=' + Date.now();
+    s.src = API_URL + '?' + params + (window.attStaff ? attStaff.qs() : '') + '&callback=' + cb + '&_=' + Date.now();
     s.onerror = function () {
       clearTimeout(timer);
       resolve({ ok: false, error: 'network' });
