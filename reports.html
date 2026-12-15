@@ -123,10 +123,10 @@ function render(d, s) {
   var totalAbsentDays = 0;
   for (var z = 0; z < d.perStudent.length; z++) totalAbsentDays += d.perStudent[z].absentDays;
   document.getElementById('cards').innerHTML =
-    '<div class="card"><div class="n good">' + d.presentTodayCount + '</div><div class="t">حضور النهاردة</div></div>' +
+    '<div class="card"><div class="n good">' + (d.pending ? (d.scannedTodayCount || 0) : d.presentTodayCount) + '</div><div class="t">' + (d.pending ? 'سجّلوا النهاردة' : 'حضور النهاردة') + '</div></div>' +
     '<div class="card"><div class="n">' + late + '</div><div class="t">متأخرين في الطابور</div></div>' +
-    '<div class="card"><div class="n bad">' + d.absentTodayCount + '</div><div class="t">غياب النهاردة</div></div>' +
-    '<div class="card"><div class="n">' + d.rateToday + '%</div><div class="t">نسبة الحضور النهاردة</div></div>' +
+    '<div class="card"><div class="n bad">' + (d.absentTodayCount === null || d.absentTodayCount === undefined ? '—' : d.absentTodayCount) + '</div><div class="t">غياب النهاردة</div></div>' +
+    '<div class="card"><div class="n">' + (d.rateToday === null || d.rateToday === undefined ? '—' : d.rateToday + '%') + '</div><div class="t">نسبة الحضور النهاردة</div></div>' +
     '<div class="card"><div class="n">' + d.rateOverall + '%</div><div class="t">نسبة الحضور العامة</div></div>' +
     '<div class="card"><div class="n">' + totalAbsentDays + '</div><div class="t">إجمالي أيام الغياب</div></div>' +
     '<div class="card"><div class="n">' + (d.lateTotal || 0) + '</div><div class="t">تأخير الطابور في الفترة</div></div>';
