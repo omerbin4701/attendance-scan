@@ -41,6 +41,7 @@ button.gray{background:#46536b}
 <script>
 (function () {
   var API = 'https://script.google.com/macros/s/AKfycbyxqfZjVnr-sPwZ8iaRYyWr8YybWWs7aVLSGSv-bx3tlPVW1gu4R55v8OKDP8IcKHsVNQ/exec';
+  var tries = 0;
   function fill(s) {
     if (!s) return;
     document.getElementById('sbGov').textContent = s.governorate || '';
@@ -48,24 +49,24 @@ button.gray{background:#46536b}
     document.getElementById('sbSchool').textContent = s.schoolName || 'نظام حضور الطلاب';
     document.getElementById('sbDesc').textContent = s.description || '';
   }
-  function fallback() {
-    var x = new XMLHttpRequest();
-    x.open('GET', './school.json', true);
-    x.onload = function () { try { fill(JSON.parse(x.responseText)); } catch (e) {} };
-    x.send();
+  function load() {
+    tries++;
+    var cb = '__hdr' + Math.floor(Math.random() * 1e9);
+    var sc = document.createElement('script');
+    var done = false;
+    var t = setTimeout(function () { if (!done) { done = true; retry(); } }, 8000);
+    window[cb] = function (r) {
+      if (done) return;
+      done = true; clearTimeout(t);
+      if (r && r.ok && r.schoolName) { fill(r); return; }
+      retry();
+    };
+    sc.onerror = function () { if (!done) { done = true; clearTimeout(t); retry(); } };
+    sc.src = API + '?action=getsettings&_=' + Date.now() + (window.attStaff ? attStaff.qs() : '') + '&callback=' + cb;
+    document.body.appendChild(sc);
   }
-  var cb = '__hdr' + Math.floor(Math.random() * 1e9);
-  var s = document.createElement('script');
-  var done = false;
-  var t = setTimeout(function () { if (!done) { done = true; fallback(); } }, 6000);
-  window[cb] = function (r) {
-    done = true; clearTimeout(t);
-    var sc = (r && (r.school || (r.ok ? r : null))) || null;
-    if (sc && sc.schoolName) fill(sc); else fallback();
-  };
-  s.src = API + '?action=getsettings&callback=' + cb;
-  s.onerror = function () { if (!done) { done = true; fallback(); } };
-  document.body.appendChild(s);
+  function retry() { if (tries < 4) setTimeout(load, 900 * tries); }
+  load();
 })();
 </script>
 
@@ -175,19 +176,34 @@ load();
 <script>
 (function () {
   var API = 'https://script.google.com/macros/s/AKfycbyxqfZjVnr-sPwZ8iaRYyWr8YybWWs7aVLSGSv-bx3tlPVW1gu4R55v8OKDP8IcKHsVNQ/exec';
-  var cb = '__ft' + Math.floor(Math.random() * 1e9);
-  window[cb] = function (r) {
-    var sc = (r && (r.school || r)) || {};
+  var tries = 0;
+  function fill(sc) {
     var t = document.getElementById('footTeacher'); if (t) t.textContent = sc.teacherName || '';
     var p = document.getElementById('footPrincipal'); if (p) p.textContent = sc.principalName || '';
     var a = document.getElementById('sigT');
     if (a && sc.signatureTeacher) a.innerHTML = '<img alt="" src="' + sc.signatureTeacher + '">';
     var b = document.getElementById('sigP');
     if (b && sc.signaturePrincipal) b.innerHTML = '<img alt="" src="' + sc.signaturePrincipal + '">';
-  };
-  var s = document.createElement('script');
-  s.src = API + '?action=report&callback=' + cb;
-  document.body.appendChild(s);
+  }
+  function load() {
+    tries++;
+    var cb = '__ft' + Math.floor(Math.random() * 1e9);
+    var s = document.createElement('script');
+    var done = false;
+    var t = setTimeout(function () { if (!done) { done = true; retry(); } }, 8000);
+    window[cb] = function (r) {
+      if (done) return;
+      done = true; clearTimeout(t);
+      var sc = (r && r.ok && (r.school || r)) || null;
+      if (sc && (sc.teacherName || sc.principalName)) { fill(sc); return; }
+      retry();
+    };
+    s.onerror = function () { if (!done) { done = true; clearTimeout(t); retry(); } };
+    s.src = API + '?action=getsettings&_=' + Date.now() + (window.attStaff ? attStaff.qs() : '') + '&callback=' + cb;
+    document.body.appendChild(s);
+  }
+  function retry() { if (tries < 4) setTimeout(load, 900 * tries); }
+  load();
 })();
 </script>
 </body>
