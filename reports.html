@@ -28,6 +28,7 @@ button.gray{background:#46536b}
 </style>
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="./app.css">
+<script src="./auth.js"></script>
 </head>
 <body>
 <div class="schoolbar" id="schoolBar">
@@ -100,9 +101,9 @@ function api(q) {
     var s = document.createElement('script');
     var timer = setTimeout(function () { cleanup(); reject(new Error('timeout')); }, 25000);
     function cleanup() { clearTimeout(timer); try { delete window[cb]; } catch (e) { window[cb] = undefined; } if (s.parentNode) s.parentNode.removeChild(s); }
-    window[cb] = function (r) { cleanup(); resolve(r); };
+    window[cb] = function (r) { cleanup(); if (window.attStaff && attStaff.handle(r)) { reject(new Error('auth')); return; } resolve(r); };
     s.onerror = function () { cleanup(); reject(new Error('network')); };
-    s.src = API_URL + '?' + q + '&callback=' + cb;
+    s.src = API_URL + '?' + q + (window.attStaff ? attStaff.qs() : '') + '&callback=' + cb;
     document.body.appendChild(s);
   });
 }
