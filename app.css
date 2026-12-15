@@ -3,7 +3,7 @@
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{margin:0;padding:0;overflow-x:hidden;max-width:100%}
 body{font-family:'Cairo',system-ui,Tahoma,Arial,sans-serif!important;background:var(--bg)!important;color:var(--ink)!important;font-size:17px;line-height:1.7;direction:rtl}
-.app{max-width:760px;margin:0 auto;padding:0 14px 100px}
+.app{max-width:760px;margin:0 auto;padding:0 14px 140px}
 h1,h2,h3{font-family:'Cairo',sans-serif;color:var(--navy)}
 a{color:var(--teal)}
 /* school header */
@@ -57,7 +57,8 @@ header{display:flex;justify-content:space-between;align-items:center;gap:10px;fl
 .recent li .s.absent{background:#fdeeee!important;color:#8c1d1d!important}
 .recent li .m{color:var(--muted)!important}
 .navlinks{display:flex!important;gap:10px!important;margin:0 0 14px!important}
-.navlinks a{background:var(--navy)!important;color:#fff!important;min-height:var(--tap)!important;display:flex!important;align-items:center;justify-content:center;border-radius:14px!important;font-weight:700!important;text-decoration:none!important;font-size:16px!important}
+.navlinks a{background:#eef2f7!important;color:var(--navy)!important;border:1.5px solid var(--line)!important;min-height:44px!important;display:flex!important;align-items:center;justify-content:center;gap:8px;border-radius:12px!important;font-weight:700!important;text-decoration:none!important;font-size:15px!important}
+.navlinks a svg{width:18px;height:18px;stroke:currentColor;fill:none;stroke-width:1.8}
 @keyframes fok{0%{background:#d8f5e5}100%{background:var(--bg)}}
 @keyframes fdup{0%{background:#ffe9c9}100%{background:var(--bg)}}
 @keyframes fbad{0%{background:#fbd7d7}100%{background:var(--bg)}}
@@ -101,6 +102,14 @@ tbody tr:nth-child(even) td{background:#fafcfe}
   .print-foot .sig{flex:1;text-align:center;font-size:11pt}
   .print-foot .sig .line{border-bottom:1px solid #000;height:38px;margin-bottom:6px}
   .print-foot .sig img{max-height:44px;display:block;margin:0 auto 4px}
+  .card,section,table,tr,.cards .card,.perStudent{break-inside:avoid!important;page-break-inside:avoid!important}
+  .cards{display:grid!important;grid-template-columns:repeat(5,1fr)!important;gap:8px!important}
+  .cards .card{padding:8px!important;border-radius:10px!important}
+  .card .n{font-size:19px!important;color:#000!important}
+  .card .t{font-size:9.5pt!important;color:#000!important}
+  .noprint{display:none!important}
+  .bad,.good,.recent li .s,.card .n.bad,.card .n.good{color:#000!important;font-weight:800!important}
+  a{color:#000!important;text-decoration:none!important}
 }
 .print-only{display:none}
 .print-foot{display:none}
