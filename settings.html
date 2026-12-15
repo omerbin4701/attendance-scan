@@ -6,6 +6,7 @@
 <title>إعدادات الحضور</title>
 <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
 <link rel="stylesheet" href="./app.css">
+<script src="./auth.js"></script>
 </head>
 <body>
 <div class="app">
@@ -87,13 +88,14 @@ function apiGet(q) {
     var s = document.createElement('script');
     var timer = setTimeout(function () { cleanup(); reject(new Error('timeout')); }, 25000);
     function cleanup() { clearTimeout(timer); try { delete window[cb]; } catch (e) { window[cb] = undefined; } if (s.parentNode) s.parentNode.removeChild(s); }
-    window[cb] = function (r) { cleanup(); resolve(r); };
+    window[cb] = function (r) { cleanup(); if (window.attStaff && attStaff.handle(r)) { reject(new Error('auth')); return; } resolve(r); };
     s.onerror = function () { cleanup(); reject(new Error('network')); };
-    s.src = API_URL + '?' + q + '&callback=' + cb;
+    s.src = API_URL + '?' + q + (window.attStaff ? attStaff.qs() : '') + '&callback=' + cb;
     document.body.appendChild(s);
   });
 }
 function apiPost(payload) {
+  if (window.attStaff && !payload.staff) payload.staff = attStaff.get();
   return fetch(API_URL, {
     method: 'POST', mode: 'no-cors',
     headers: { 'Content-Type': 'text/plain;charset=utf-8' },
