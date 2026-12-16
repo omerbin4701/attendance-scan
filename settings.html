@@ -76,6 +76,19 @@
     <div id="preview" style="margin-top:12px"></div>
   </section>
 
+  <section>
+    <h2>كود الموظف</h2>
+    <div class="note" style="margin:0 0 10px">الكود ده بيحمي كل الصفحات والأفعال. تقدر تغيّره من هنا في أي وقت. أي جهاز تاني هيسأل عن الكود الجديد أول مرة.</div>
+    <label>الكود الحالي</label>
+    <input type="password" id="curCode" inputmode="numeric" autocomplete="off" style="width:100%">
+    <label>الكود الجديد (4 أرقام على الأقل)</label>
+    <input type="password" id="newCode" inputmode="numeric" autocomplete="off" style="width:100%">
+    <label>تأكيد الكود الجديد</label>
+    <input type="password" id="newCode2" inputmode="numeric" autocomplete="off" style="width:100%">
+    <button id="changeCode" type="button">تغيير الكود</button>
+    <div id="codeMsg" class="note" style="margin-top:10px"></div>
+  </section>
+
   <button id="save">حفظ الإعدادات</button>
   <div id="msg"></div>
 </div>
@@ -91,6 +104,18 @@ function apiGet(q) {
     window[cb] = function (r) { cleanup(); if (window.attStaff && attStaff.handle(r)) { reject(new Error('auth')); return; } resolve(r); };
     s.onerror = function () { cleanup(); reject(new Error('network')); };
     s.src = API_URL + '?' + q + (window.attStaff ? attStaff.qs() : '') + '&callback=' + cb;
+    document.body.appendChild(s);
+  });
+}
+function apiGetRaw(q) {
+  return new Promise(function (resolve, reject) {
+    var cb = '__cb' + Math.floor(Math.random() * 1e9);
+    var s = document.createElement('script');
+    var timer = setTimeout(function () { cleanup(); reject(new Error('timeout')); }, 25000);
+    function cleanup() { clearTimeout(timer); try { delete window[cb]; } catch (e) { window[cb] = undefined; } if (s.parentNode) s.parentNode.removeChild(s); }
+    window[cb] = function (r) { cleanup(); resolve(r); };
+    s.onerror = function () { cleanup(); reject(new Error('network')); };
+    s.src = API_URL + '?' + q + '&callback=' + cb;
     document.body.appendChild(s);
   });
 }
@@ -206,6 +231,33 @@ document.getElementById('save').addEventListener('click', function () {
       });
     }, 1500);
   }).catch(function () { msg('تعذر الحفظ — جرّب تاني.', 'bad'); });
+});
+document.getElementById('changeCode').addEventListener('click', function () {
+  var cur = (document.getElementById('curCode').value || '').trim();
+  var n1 = (document.getElementById('newCode').value || '').trim();
+  var n2 = (document.getElementById('newCode2').value || '').trim();
+  var out = document.getElementById('codeMsg');
+  function say(t, bad) { out.textContent = t; out.className = 'note'; out.style.color = bad ? '#8c1d1d' : '#0f7a4d'; }
+  if (!cur) { say('اكتب الكود الحالي الأول.', true); return; }
+  if (!/^[0-9]{4,12}$/.test(n1)) { say('الكود الجديد لازم يكون من 4 لـ 12 رقم.', true); return; }
+  if (n1 !== n2) { say('الكود الجديد وتأكيده مش زي بعض.', true); return; }
+  if (n1 === cur) { say('الكود الجديد هو نفسه الحالي — اختار كود تاني.', true); return; }
+  say('بيغيّر الكود…', false);
+  var q = 'action=setstaffcode&staff=' + encodeURIComponent(cur) + '&newstaff=' + encodeURIComponent(n1) +
+    '&did=' + encodeURIComponent(window.attStaff ? attStaff.did() : '');
+  apiGetRaw(q).then(function (r) {
+    if (r && r.ok) {
+      if (window.attStaff) attStaff.set(n1);
+      document.getElementById('curCode').value = '';
+      document.getElementById('newCode').value = '';
+      document.getElementById('newCode2').value = '';
+      say('اتغير الكود. استخدم الكود الجديد من دلوقتي، وأي جهاز تاني هيسأل عنه أول مرة.', false);
+    } else if (r && r.error === 'unauthorized') { say('الكود الحالي غلط.', true); }
+    else if (r && r.error === 'locked') { say('محاولات كتير غلط — استنى شوية وجرب تاني.', true); }
+    else if (r && r.error === 'weak_code') { say('الكود الجديد ضعيف — 4 أرقام على الأقل.', true); }
+    else if (r && r.error === 'same_code') { say('الكود الجديد هو نفسه الحالي — اختار كود تاني.', true); }
+    else { say('مش قادر أغيّر الكود دلوقتي — جرّب تاني.', true); }
+  }).catch(function () { say('تعذر الاتصال — جرّب تاني.', true); });
 });
 document.getElementById('studentsFile').addEventListener('change', function () {
   var f = this.files && this.files[0];
