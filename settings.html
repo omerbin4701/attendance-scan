@@ -284,7 +284,8 @@ function buildPreview(rows) {
   }
   var ci = find(['كود', 'الكود', 'code']);
   var ni = find(['اسم', 'الاسم', 'name']);
-  var gi = find(['صف', 'الصف', 'مجموعة', 'group']);
+  var gi = find(['الصف/المجموعة', 'مجموعة', 'الصف', 'صف', 'group', 'class']);
+  var sti = find(['المرحلة', 'مرحلة', 'stage', 'grade', 'level']);
   if (ci < 0 || ni < 0) {
     document.getElementById('preview').innerHTML = '<div class="note err">الملف لازم يكون فيه عمود «الكود» وعمود «الاسم». الأعمدة اللي لقيتها: ' + esc(head.join(' · ')) + '</div>';
     return;
@@ -295,16 +296,17 @@ function buildPreview(rows) {
     var code = String(row[ci] == null ? '' : row[ci]).trim();
     var name = String(row[ni] == null ? '' : row[ni]).trim();
     var group = gi >= 0 ? String(row[gi] == null ? '' : row[gi]).trim() : '';
+    var stage = sti >= 0 ? String(row[sti] == null ? '' : row[sti]).trim() : '';
     if (!code && !name) { empty++; continue; }
     if (!code || !name) { bad++; continue; }
     if (seen[code]) { dup++; continue; }
     seen[code] = true;
-    list.push({ code: code, name: name, group: group });
+    list.push({ code: code, name: name, group: group, stage: stage });
   }
   PENDING = list;
-  var h = '<table><thead><tr><th>الكود</th><th>الاسم</th><th>الصف/المجموعة</th></tr></thead><tbody>';
+  var h = '<table><thead><tr><th>الكود</th><th>الاسم</th><th>الصف/المجموعة</th><th>المرحلة</th></tr></thead><tbody>';
   var show = list.slice(0, 8);
-  for (var i = 0; i < show.length; i++) h += '<tr><td>' + esc(show[i].code) + '</td><td>' + esc(show[i].name) + '</td><td>' + esc(show[i].group) + '</td></tr>';
+  for (var i = 0; i < show.length; i++) h += '<tr><td>' + esc(show[i].code) + '</td><td>' + esc(show[i].name) + '</td><td>' + esc(show[i].group) + '</td><td>' + esc(show[i].stage) + '</td></tr>';
   h += '</tbody></table>';
   h += '<div class="note" style="margin-top:10px">الملف فيه ' + rows.length + ' صف · صالح: <b>' + list.length + '</b> · مكرر الكود: <b>' + dup + '</b> · صفوف فاضية: <b>' + empty + '</b>' + (bad ? ' · ناقص كود أو اسم: <b>' + bad + '</b>' : '') + '</div>';
   h += '<button id="confirmUpload" style="margin-top:10px;width:100%">استبدل تبويب الطلاب بـ' + list.length + ' طالب</button>';

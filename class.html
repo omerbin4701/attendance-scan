@@ -27,6 +27,12 @@ body{padding-bottom:96px}
 .seg button[data-st="حاضر"].on{background:#0f9d58!important;border-color:#0f9d58!important;color:#fff!important}
 .seg button[data-st="متأخر"].on{background:#d98300!important;border-color:#d98300!important;color:#fff!important}
 .seg button[data-st="غايب"].on{background:#c62828!important;border-color:#c62828!important;color:#fff!important}
+.chips{display:flex;gap:6px;flex-wrap:wrap;margin:0 0 8px}
+.chip{font-size:12px;border-radius:999px;padding:3px 10px;border:1px solid var(--line);background:#eef2f7;color:var(--navy);font-weight:700}
+.chip.p{background:#eefaf3;border-color:#9ad9b6;color:#0a6b3d}
+.chip.l{background:#fff3e0;border-color:#f0c98a;color:#8a5300}
+.chip.a{background:#fdeeee;border-color:#efb4b4;color:#8c1d1d}
+.chip.n{background:#f4f7fa;color:var(--muted);font-weight:600}
 .noteInp{width:100%!important;max-width:100%!important;min-height:42px!important;font-size:15px!important}
 .savebar{position:fixed;left:0;right:0;bottom:0;background:#fff;border-top:1px solid var(--line);padding:10px 14px;display:flex;gap:10px;align-items:center;justify-content:space-between;z-index:40;box-shadow:0 -4px 16px rgba(18,58,90,.12)}
 .savebar .cnt{font-size:13.5px;color:var(--muted)}
@@ -185,10 +191,24 @@ function buildLessonOptions() {
 
 function statusOf(row) { return row.status || ''; }
 
+function chipCls(v) {
+  if (v === ST.PRESENT) return 'p';
+  if (v === ST.LATE) return 'l';
+  if (v === ST.ABSENT) return 'a';
+  return 'n';
+}
+
+function chipText(v) { return v || 'لسه'; }
+
 function paintStu(box, st) {
   var btns = box.querySelectorAll('.seg button');
   for (var i = 0; i < btns.length; i++) {
     btns[i].className = (btns[i].getAttribute('data-st') === st) ? 'on' : '';
+  }
+  var chip = box.querySelector('.ls-chip');
+  if (chip) {
+    chip.className = 'chip ls-chip ' + chipCls(st);
+    chip.textContent = 'الحصة ' + CUR.lesson + ': ' + chipText(st);
   }
 }
 
@@ -235,6 +255,10 @@ function render() {
     }
     html += '<div class="stu" data-code="' + esc(r.code) + '">' +
       '<div class="who"><b>' + esc(r.name) + '</b><span class="cd">' + esc(r.code) + '</span>' + mq + '</div>' +
+      '<div class="chips">' +
+      '<span class="chip ' + chipCls(r.overall) + '">الحالة العامة: ' + esc(chipText(r.overall)) + '</span>' +
+      '<span class="chip ls-chip ' + chipCls(r.status) + '">الحصة ' + CUR.lesson + ': ' + esc(chipText(r.status)) + '</span>' +
+      '</div>' +
       '<div class="seg">' +
       '<button type="button" data-st="' + ST.PRESENT + '"' + (r.status === ST.PRESENT ? ' class="on"' : '') + '>حاضر</button>' +
       '<button type="button" data-st="' + ST.LATE + '"' + (r.status === ST.LATE ? ' class="on"' : '') + '>متأخر</button>' +
@@ -345,7 +369,13 @@ function boot() {
     if (!r || !r.ok) { setMsg('تعذر تحميل الفصول — جرّب تحديث الصفحة.', 'err'); return; }
     var list = r.classes || [];
     var html = '';
-    for (var i = 0; i < list.length; i++) html += '<option value="' + esc(list[i]) + '">' + esc(list[i]) + '</option>';
+    for (var i = 0; i < list.length; i++) {
+      var c = list[i];
+      var cname = (typeof c === 'string') ? c : (c.name || '');
+      var cstage = (typeof c === 'string') ? '' : (c.stage || '');
+      var label = cname + (cstage ? ' · ' + cstage : '');
+      html += '<option value="' + esc(cname) + '">' + esc(label) + '</option>';
+    }
     clsEl.innerHTML = html || '<option value="">مفيش فصول</option>';
     MAXL = (r.config && r.config.maxLessons) || 7;
     STARTS = (r.config && r.config.lessonStart) || {};
