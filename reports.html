@@ -17,7 +17,7 @@ h2{font-size:18px;margin:4px 0 10px}
 table{width:100%;border-collapse:collapse;font-size:15px}
 th,td{padding:8px 6px;border-bottom:1px solid #e6eaf0;text-align:right}
 th{background:#f0f4fa;font-size:14px}
-.bad{color:#b91c1c;font-weight:800}.good{color:#0a7c33;font-weight:800}
+.bad{color:#b91c1c;font-weight:800}.good{color:#0a7c33;font-weight:800}.late{color:#8a5300;font-weight:800}
 .bar{height:8px;background:#e6eaf0;border-radius:6px;overflow:hidden;min-width:70px}
 .bar i{display:block;height:100%;background:#1a56db}
 button{font-size:16px;padding:11px 14px;border-radius:12px;border:0;background:#1a56db;color:#fff;font-weight:700;margin:0 0 10px 8px}
@@ -88,6 +88,10 @@ button.gray{background:#46536b}
   <div id="absentToday"><div class="empty">بيحمّل…</div></div>
 </section>
 <section>
+  <h2>حضروا متأخر في حصة النهاردة</h2>
+  <div id="lateToday"><div class="empty">بيحمّل…</div></div>
+</section>
+<section>
   <h2>آخر التسجيلات</h2>
   <div id="recent"><div class="empty">بيحمّل…</div></div>
 </section>
@@ -99,7 +103,7 @@ button.gray{background:#46536b}
   <h2>تقارير جاية</h2>
   <div class="todo">مكان محجوز لتقارير تانية (غياب بالحصة، تأخير متكرر، مقارنة أسابيع) — تحدد ونضيفها هنا.</div>
 </section>
-<div class="sub noprint"><a href="./index.html">صفحة المسح</a> · <a href="./settings.html">الإعدادات</a> · <a href="./cards.html">الكروت</a> · <a href="./diag.html">تشخيص الكاميرا</a></div>
+<div class="sub noprint"><a href="./class.html">حضور الحصة</a> · <a href="./index.html">صفحة المسح</a> · <a href="./settings.html">الإعدادات</a> · <a href="./cards.html">الكروت</a> · <a href="./diag.html">تشخيص الكاميرا</a></div>
 <script>
 var API_URL = 'https://script.google.com/macros/s/AKfycbyxqfZjVnr-sPwZ8iaRYyWr8YybWWs7aVLSGSv-bx3tlPVW1gu4R55v8OKDP8IcKHsVNQ/exec';
 var DATA = null, SUM = null;
@@ -129,7 +133,8 @@ function render(d, s) {
     '<div class="card"><div class="n">' + (d.rateToday === null || d.rateToday === undefined ? '—' : d.rateToday + '%') + '</div><div class="t">نسبة الحضور النهاردة</div></div>' +
     '<div class="card"><div class="n">' + d.rateOverall + '%</div><div class="t">نسبة الحضور العامة</div></div>' +
     '<div class="card"><div class="n">' + totalAbsentDays + '</div><div class="t">إجمالي أيام الغياب</div></div>' +
-    '<div class="card"><div class="n">' + (d.lateTotal || 0) + '</div><div class="t">تأخير الطابور في الفترة</div></div>';
+    '<div class="card"><div class="n">' + (d.lateTotal || 0) + '</div><div class="t">تأخير الطابور في الفترة</div></div>' +
+    '<div class="card"><div class="n">' + (d.lateAttendTotal || 0) + '</div><div class="t">حضر متأخر في حصة</div></div>';
   var a = document.getElementById('absentToday');
   if (d.pending) a.innerHTML = '<div class="empty">لسه الحصة التانية مابدأتش (أو النهاردة مش يوم دراسة) — الغياب بيتحسب بعد بداية الحصة ٢.</div>';
   else if (!d.absentToday.length) a.innerHTML = '<div class="empty">مفيش غياب النهاردة.</div>';
@@ -137,6 +142,17 @@ function render(d, s) {
     var h = '<table><thead><tr><th>الكود</th><th>الاسم</th><th>الصف/المجموعة</th></tr></thead><tbody>';
     for (var i = 0; i < d.absentToday.length; i++) h += '<tr><td>' + esc(d.absentToday[i].code) + '</td><td>' + esc(d.absentToday[i].name) + '</td><td>' + esc(d.absentToday[i].group) + '</td></tr>';
     a.innerHTML = h + '</tbody></table>';
+  }
+  var lt = document.getElementById('lateToday');
+  if (d.pending) lt.innerHTML = '<div class="empty">لسه الحصة التانية مابدأتش (أو النهاردة مش يوم دراسة).</div>';
+  else if (!d.lateToday || !d.lateToday.length) lt.innerHTML = '<div class="empty">مفيش حد حضر متأخر في حصة النهاردة.</div>';
+  else {
+    var lh = '<table><thead><tr><th>الكود</th><th>الاسم</th><th>الصف/المجموعة</th><th>الحالة</th></tr></thead><tbody>';
+    for (var li = 0; li < d.lateToday.length; li++) {
+      var ltIt = d.lateToday[li];
+      lh += '<tr><td>' + esc(ltIt.code) + '</td><td>' + esc(ltIt.name) + '</td><td>' + esc(ltIt.group) + '</td><td class="late">' + esc(ltIt.label) + '</td></tr>';
+    }
+    lt.innerHTML = lh + '</tbody></table>';
   }
   var r = document.getElementById('recent');
   if (s && s.recent && s.recent.length) {
@@ -147,10 +163,16 @@ function render(d, s) {
     }
     r.innerHTML = rh + '</tbody></table>';
   } else r.innerHTML = '<div class="empty">مفيش تسجيلات طابور النهاردة.</div>';
-  var p = '<table><thead><tr><th>الاسم</th><th>أيام الغياب</th><th>أيام الحضور</th><th>نسبة الحضور</th><th></th></tr></thead><tbody>';
+  var p = '<table><thead><tr><th>الاسم</th><th>أيام الغياب</th><th>أيام الحضور</th><th>حضر متأخر (حصة)</th><th>نسبة الحضور</th><th></th></tr></thead><tbody>';
   for (var j = 0; j < d.perStudent.length; j++) {
     var st = d.perStudent[j];
-    p += '<tr><td>' + esc(st.name) + '</td><td class="bad">' + st.absentDays + '</td><td>' + st.presentDays + '</td><td>' + (st.rate === null ? '—' : st.rate + '%') + '</td><td><div class="bar"><i style="width:' + (st.rate === null ? 0 : st.rate) + '%"></i></div></td></tr>';
+    var lateNote = '';
+    if (st.lateLabels && st.lateLabels.length) {
+      var lbits = [];
+      for (var lb = 0; lb < st.lateLabels.length; lb++) lbits.push(st.lateLabels[lb].label + ' (' + st.lateLabels[lb].date + ')');
+      lateNote = '<div class="sub" style="font-size:12.5px;margin:2px 0 0">' + esc(lbits.join(' · ')) + '</div>';
+    }
+    p += '<tr><td>' + esc(st.name) + lateNote + '</td><td class="bad">' + st.absentDays + '</td><td>' + st.presentDays + '</td><td>' + (st.lateDays || 0) + '</td><td>' + (st.rate === null ? '—' : st.rate + '%') + '</td><td><div class="bar"><i style="width:' + (st.rate === null ? 0 : st.rate) + '%"></i></div></td></tr>';
   }
   document.getElementById('perStudent').innerHTML = p + '</tbody></table>';
 }
@@ -169,10 +191,12 @@ function load() {
 }
 function csv() {
   if (!DATA) return;
-  var rows = [['الكود', 'الاسم', 'الصف/المجموعة', 'أيام الغياب', 'أيام الحضور', 'نسبة الحضور']];
+  var rows = [['الكود', 'الاسم', 'الصف/المجموعة', 'أيام الغياب', 'أيام الحضور', 'حضر متأخر (حصة)', 'تفاصيل الحضور المتأخر', 'نسبة الحضور']];
   for (var j = 0; j < DATA.perStudent.length; j++) {
     var p = DATA.perStudent[j];
-    rows.push([p.code, p.name, p.group, p.absentDays, p.presentDays, p.rate === null ? '' : p.rate]);
+    var lb2 = [];
+    if (p.lateLabels) { for (var q2 = 0; q2 < p.lateLabels.length; q2++) lb2.push(p.lateLabels[q2].label + ' (' + p.lateLabels[q2].date + ')'); }
+    rows.push([p.code, p.name, p.group, p.absentDays, p.presentDays, p.lateDays || 0, lb2.join(' , '), p.rate === null ? '' : p.rate]);
   }
   var out = rows.map(function (r) { return r.map(function (c) { return '"' + String(c).replace(/"/g, '""') + '"'; }).join(','); }).join('\r\n');
   var blob = new Blob(['\ufeff' + out], { type: 'text/csv;charset=utf-8;' });
@@ -184,10 +208,12 @@ function csv() {
 }
 function xls() {
   if (!DATA) return;
-  var rows = [['الكود','الاسم','الصف/المجموعة','أيام الغياب','أيام الحضور','نسبة الحضور','تواريخ الغياب']];
+  var rows = [['الكود','الاسم','الصف/المجموعة','أيام الغياب','أيام الحضور','حضر متأخر (حصة)','تفاصيل الحضور المتأخر','نسبة الحضور','تواريخ الغياب']];
   for (var i = 0; i < DATA.perStudent.length; i++) {
     var p = DATA.perStudent[i];
-    rows.push([p.code, p.name, p.group, p.absentDays, p.presentDays, p.rate === null ? '' : p.rate, (p.absentDates || []).join(' , ')]);
+    var lb3 = [];
+    if (p.lateLabels) { for (var q3 = 0; q3 < p.lateLabels.length; q3++) lb3.push(p.lateLabels[q3].label + ' (' + p.lateLabels[q3].date + ')'); }
+    rows.push([p.code, p.name, p.group, p.absentDays, p.presentDays, p.lateDays || 0, lb3.join(' , '), p.rate === null ? '' : p.rate, (p.absentDates || []).join(' , ')]);
   }
   var wb = XLSX.utils.book_new();
   var ws = XLSX.utils.aoa_to_sheet(rows);
