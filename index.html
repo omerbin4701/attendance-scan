@@ -71,6 +71,7 @@ header{display:flex;justify-content:space-between;align-items:center;gap:10px;ma
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="./app.css">
 <script src="./auth.js"></script>
+<script src="./offline.js"></script>
 </head>
 <body>
 <div class="schoolbar" id="schoolBar">
@@ -120,7 +121,7 @@ header{display:flex;justify-content:space-between;align-items:center;gap:10px;ma
 
   <div class="kind">
     <button data-k="morning" class="on">صباحي</button>
-    <button data-k="lesson">حصة</button>
+    <a href="./class.html" style="flex:1;min-height:48px;display:flex;align-items:center;justify-content:center;border:1.5px solid var(--navy);border-radius:14px;background:#fff;color:var(--navy);font-weight:700;text-decoration:none">حضور الحصص</a>
   </div>
   <div class="lessons" id="lessons" style="display:none"></div>
 
@@ -132,7 +133,7 @@ header{display:flex;justify-content:space-between;align-items:center;gap:10px;ma
   <div class="navlinks">
     <a href="./settings.html"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.9l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.9-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.9.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.9 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1A1.7 1.7 0 0 0 4.6 9a1.7 1.7 0 0 0-.3-1.9l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.9.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.9-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.9V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg><span>الإعدادات</span></a>
     <a href="./reports.html"><svg viewBox="0 0 24 24"><path d="M3 3v18h18"/><path d="M7 15l4-4 3 3 5-6"/></svg><span>التقارير</span></a>
-    <a href="./class.html"><svg viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="2"/><path d="M8 9h8M8 13h8M8 17h5"/></svg><span>حضور الحصة</span></a>
+    <a href="./class.html"><svg viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="2"/><path d="M8 9h8M8 13h8M8 17h5"/></svg><span>حضور الحصص</span></a>
   </div>
 
   <div class="tabs">
@@ -370,10 +371,21 @@ function refresh() {
 function send(code, method, status) {
   if (busy) return;
   busy = true;
-  var q = 'action=record&code=' + encodeURIComponent(code) + '&method=' + method +
-    '&kind=' + kind + '&lesson=' + lesson + '&status=' + encodeURIComponent(status || '');
-  api(q).then(function (res) {
+  attNet.send({
+    action: 'record',
+    ts: attNet.stamp(),
+    params: { code: code, method: method, kind: kind, lesson: lesson, status: status || '' }
+  }).then(function (res) {
     busy = false;
+    if (res && res.queued) {
+      banner.className = 'banner warn';
+      banner.innerHTML = '<div class="big">اتسجل على الجهاز</div><div class="nm">' + esc(code) + '</div>' +
+        '<div class="sub">' + (kind === 'lesson' ? ('حصة ' + lesson) : 'الحضور الصباحي') + ' · هيرفع للدريف أول ما النت يرجع (' + res.pending + ' مستني)</div>';
+      beep(880, 0.15);
+      flash('flash-dup');
+      if (mode !== 'camera') codeEl.focus();
+      return;
+    }
     showResult(res);
     refresh();
     if (mode !== 'camera') codeEl.focus();

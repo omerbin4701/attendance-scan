@@ -7,6 +7,7 @@
 <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
 <link rel="stylesheet" href="./app.css">
 <script src="./auth.js"></script>
+<script src="./offline.js"></script>
 </head>
 <body>
 <div class="app">
@@ -70,8 +71,15 @@
   </section>
 
   <section>
+    <h2>الحفظ على الدريف</h2>
+    <div class="attNetStat" style="margin:0 0 10px"></div>
+    <button id="flushBtn" type="button" style="width:100%">حفظ على الدريف</button>
+    <div id="flushMsg" class="note" style="margin-top:10px">بيرفع أي تسجيلات لسه محفوظة على الجهاز (لما النت يقطع) للشيت فورًا.</div>
+  </section>
+
+  <section>
     <h2>رفع ملف الطلاب</h2>
-    <div class="note" style="margin:0 0 10px">ملف Excel (xlsx / xls) أو CSV. الأعمدة: الكود، الاسم، الصف/المجموعة. الرفع بيستبدل تبويب «الطلاب» بالكامل بعد تأكيدك.</div>
+    <div class="note" style="margin:0 0 10px">ملف Excel (xlsx / xls) أو CSV. الأعمدة: كود · الاسم · الصف/المجموعة · المرحلة (المرحلة اختيارية). الرفع بيستبدل تبويب «الطلاب» بالكامل بعد تأكيدك.</div>
     <input type="file" id="studentsFile" accept=".xlsx,.xls,.csv">
     <div id="preview" style="margin-top:12px"></div>
   </section>
@@ -259,6 +267,24 @@ document.getElementById('changeCode').addEventListener('click', function () {
     else { say('مش قادر أغيّر الكود دلوقتي — جرّب تاني.', true); }
   }).catch(function () { say('تعذر الاتصال — جرّب تاني.', true); });
 });
+document.getElementById('flushBtn').addEventListener('click', function () {
+  var btn = this;
+  var out = document.getElementById('flushMsg');
+  if (!window.attNet) { out.textContent = 'مش قادر أوصل لأداة الحفظ.'; return; }
+  btn.disabled = true;
+  out.textContent = 'بيرفع…';
+  attNet.flush().then(function (r) {
+    btn.disabled = false;
+    attNet.paint();
+    if (r.error === 'offline') { out.textContent = 'مفيش نت دلوقتي — أول ما يرجع هيترفع لوحده.'; return; }
+    if (r.error === 'auth') { out.textContent = 'اكتب كود الموظف الأول.'; return; }
+    if (r.error) { out.textContent = 'الرفع وقف (' + r.error + ') · فاضل ' + r.pending + ' تسجيل.'; return; }
+    out.textContent = r.pending
+      ? ('اترفع ' + r.sent + ' · فاضل ' + r.pending + ' هيرفعوا في المحاولة الجاية.')
+      : ('تم الحفظ على الدريف · اترفع ' + r.sent + ' تسجيل · مفيش حاجة مستنية.');
+  });
+});
+
 document.getElementById('studentsFile').addEventListener('change', function () {
   var f = this.files && this.files[0];
   if (!f) return;

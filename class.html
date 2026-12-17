@@ -3,10 +3,12 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>حضور الحصة</title>
+<title>حضور الحصص</title>
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="./app.css">
 <script src="./auth.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@zxing/library@0.21.3/umd/index.min.js" onerror="window.__zxingFailed=true;"></script>
+<script src="./offline.js"></script>
 <style>
 body{padding-bottom:96px}
 .ctrlrow{display:flex;gap:10px;flex-wrap:wrap;align-items:flex-end}
@@ -40,6 +42,22 @@ body{padding-bottom:96px}
 #msg{min-height:22px;margin:0 0 12px}
 #msg.ok{color:#0a6b3d;font-weight:700}
 #msg.err{color:#8c1d1d;font-weight:700}
+.attNetStat{font-size:12.5px;color:var(--muted);background:#fff;border:1px solid var(--line);border-radius:999px;padding:4px 12px;display:inline-block;margin:0 0 10px}
+.attNetStat.off{background:#fff6e8;border-color:#f0c98a;color:#8a5300}
+.attNetStat.pend{background:#fff3e0;border-color:#f0c98a;color:#8a5300}
+.scansec .tabs{display:flex;gap:8px;margin:0 0 10px}
+.scansec .tabs button{flex:1;background:#fff!important;color:var(--navy)!important;border:1.5px solid var(--line)!important;min-height:44px!important;font-size:15px!important;border-radius:12px!important;padding:8px 6px!important}
+.scansec .tabs button.on{background:var(--navy)!important;border-color:var(--navy)!important;color:#fff!important}
+.scansec .status{display:flex;gap:8px;margin:0 0 10px}
+.scansec .status button{flex:1;background:#fff!important;color:var(--navy)!important;border:1.5px solid var(--line)!important;min-height:42px!important;font-size:14px!important;border-radius:12px!important;padding:6px}
+.scansec .status button.on{background:var(--teal)!important;border-color:var(--teal)!important;color:#fff!important}
+.scansec .entry{display:flex;gap:8px;margin:0 0 10px}
+.scansec .entry input{flex:1;min-height:48px;border:1.5px solid var(--line);border-radius:12px;padding:8px 12px;font-family:inherit;font-size:18px;text-align:center}
+.scansec .entry button{min-width:110px}
+.scansec video{width:100%;border-radius:12px;background:#0d2c46;max-height:240px;object-fit:cover}
+.scansec .banner{padding:14px 12px!important;margin-bottom:0!important}
+.scansec .banner .big{font-size:18px!important}
+.scansec .banner .nm{font-size:22px!important}
 </style>
 </head>
 <body>
@@ -52,9 +70,38 @@ body{padding-bottom:96px}
 </div>
 <div class="app">
   <header>
-    <div class="ttl">حضور الحصة</div>
+    <div class="ttl">حضور الحصص</div>
     <div class="stats" id="stats">—</div>
   </header>
+  <div class="attNetStat"></div>
+
+  <section class="scansec">
+    <h2>امسح الطالب</h2>
+    <div class="tabs" id="scanTabs">
+      <button type="button" data-m="scanner" class="on">هاند سكنر</button>
+      <button type="button" data-m="manual">يدوي</button>
+      <button type="button" data-m="camera">كاميرا</button>
+    </div>
+    <div class="status" id="scanStatusRow" style="display:none">
+      <button type="button" data-s="" class="on">تلقائي</button>
+      <button type="button" data-s="حاضر">حاضر</button>
+      <button type="button" data-s="متأخر">متأخر</button>
+      <button type="button" data-s="غايب">غايب</button>
+    </div>
+    <div id="camPanel" style="display:none">
+      <video id="video" playsinline muted autoplay></video>
+      <button id="camBtn" type="button" style="width:100%;margin:8px 0">تشغيل الكاميرا</button>
+      <div class="note" id="camNote">وجّه الكاميرا ناحية الباركود.</div>
+    </div>
+    <form class="entry" id="scanForm" autocomplete="off">
+      <input id="code" autocomplete="off" autocorrect="off" autocapitalize="characters" spellcheck="false" placeholder="كود الطالب">
+      <button type="submit">تسجيل</button>
+    </form>
+    <div class="banner idle" id="banner">
+      <div class="big">جاهز</div>
+      <div class="sub">امسح الكارت أو اكتب الكود ثم Enter</div>
+    </div>
+  </section>
 
   <section>
     <h2>الفصل والحصة</h2>
@@ -78,7 +125,7 @@ body{padding-bottom:96px}
   </section>
 
   <div class="navlinks">
-    <a href="./index.html">صفحة المسح</a>
+    <a href="./index.html">الحضور الصباحي</a>
     <a href="./reports.html">التقارير</a>
   </div>
 </div>
@@ -341,10 +388,29 @@ function save() {
   var btn = document.getElementById('saveBtn');
   btn.disabled = true;
   setMsg('بيحفظ…', '');
-  var q = 'action=saveclass&group=' + encodeURIComponent(CUR.group) + '&date=' + encodeURIComponent(CUR.date) +
-    '&lesson=' + CUR.lesson + '&rows=' + encodeURIComponent(JSON.stringify(list));
-  api(q).then(function (r) {
+  attNet.send({
+    action: 'saveclass',
+    ts: attNet.stamp(),
+    params: {
+      group: CUR.group, date: CUR.date, lesson: CUR.lesson,
+      rows: JSON.stringify(list)
+    }
+  }).then(function (r) {
     BUSY = false; btn.disabled = false;
+    if (r && r.queued) {
+      for (var z = 0; z < list.length; z++) {
+        var rw = rowFor(list[z].code);
+        if (!rw) continue;
+        if (list[z].status) rw.origStatus = list[z].status;
+        rw.origNote = list[z].note || '';
+        if (list[z].status) rw.status = list[z].status;
+      }
+      DIRTY = {};
+      updateCount();
+      setMsg('اتحفظ على الجهاز (' + r.pending + ' مستني الرفع) — هيروح للدريف أول ما النت يرجع.', 'ok');
+      attNet.paint();
+      return;
+    }
     if (!r || !r.ok) {
       setMsg('الحفظ ماحصلش: ' + ((r && r.error) ? r.error : 'خطأ') + ' — جرّب تاني.', 'err');
       return;
@@ -385,6 +451,154 @@ function boot() {
     if (list.length) loadRoster();
   }).catch(function () { setMsg('مشكلة في الاتصال — جرّب تحديث الصفحة.', 'err'); });
 }
+
+/* ---------- المسح من نفس الصفحة ---------- */
+var scanMode = 'scanner';
+var scanStatus = '';
+var scanBusy = false;
+var zxReader = null;
+var lastScan = '';
+var actx = null;
+
+function beep(freq, dur) {
+  try {
+    actx = actx || new (window.AudioContext || window.webkitAudioContext)();
+    if (actx.state === 'suspended') actx.resume();
+    var o = actx.createOscillator();
+    var g = actx.createGain();
+    o.type = 'sine';
+    o.frequency.value = freq;
+    g.gain.value = 0.2;
+    o.connect(g);
+    g.connect(actx.destination);
+    o.start();
+    g.gain.exponentialRampToValueAtTime(0.001, actx.currentTime + dur);
+    o.stop(actx.currentTime + dur);
+  } catch (e) {}
+}
+
+function flash(cls) {
+  document.body.classList.remove('flash-ok', 'flash-dup', 'flash-bad');
+  void document.body.offsetWidth;
+  document.body.classList.add(cls);
+}
+
+function scanBanner(cls, big, name, sub) {
+  var b = document.getElementById('banner');
+  b.className = 'banner ' + cls;
+  b.innerHTML = '<div class="big">' + esc(big) + '</div>' +
+    (name ? '<div class="nm">' + esc(name) + '</div>' : '') +
+    (sub ? '<div class="sub">' + esc(sub) + '</div>' : '');
+}
+
+function camNote(t) { document.getElementById('camNote').textContent = t || ''; }
+
+function camStart() {
+  if (zxReader) return;
+  if (window.__zxingFailed || !window.ZXing) { camNote('مكتبة قراءة الباركود مش اتحمّلت — استخدم الهاند سكنر أو الإدخال اليدوي.'); return; }
+  if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) { camNote('المتصفح مش بيدعم الكاميرا — استخدم الهاند سكنر أو الإدخال اليدوي.'); return; }
+  var reader = new ZXing.BrowserMultiFormatReader();
+  zxReader = reader;
+  camNote('وجّه الكاميرا ناحية الباركود وخليه في النص.');
+  reader.decodeFromVideoDevice(null, 'video', function (result) {
+    if (!result) return;
+    var t = result.getText();
+    if (!t || t === lastScan) return;
+    lastScan = t;
+    setTimeout(function () { lastScan = ''; }, 1800);
+    scanSend(t);
+  }).catch(function (e) {
+    camNote('مش قادر أفتح الكاميرا (' + ((e && e.name) ? e.name : 'خطأ') + ') — استخدم الهاند سكنر أو الإدخال اليدوي.');
+    zxReader = null;
+  });
+}
+
+function camStop() {
+  if (zxReader) { try { zxReader.reset(); } catch (e) {} zxReader = null; }
+  var v = document.getElementById('video');
+  try { if (v && v.srcObject) { var tr = v.srcObject.getTracks(); for (var i = 0; i < tr.length; i++) tr[i].stop(); v.srcObject = null; } } catch (e) {}
+}
+
+function setScanMode(m) {
+  scanMode = m;
+  var btns = document.querySelectorAll('#scanTabs button');
+  for (var i = 0; i < btns.length; i++) btns[i].className = (btns[i].getAttribute('data-m') === m) ? 'on' : '';
+  document.getElementById('scanStatusRow').style.display = (m === 'manual') ? 'flex' : 'none';
+  var panel = document.getElementById('camPanel');
+  if (m === 'camera') { panel.style.display = 'block'; camStart(); }
+  else { panel.style.display = 'none'; camStop(); document.getElementById('code').focus(); }
+}
+
+function scanSend(raw) {
+  var code = String(raw || '').trim();
+  if (!code || scanBusy) return;
+  if (!CUR.lesson) { scanBanner('bad', 'اختار الفصل والحصة الأول'); return; }
+  scanBusy = true;
+  var method = (scanMode === 'camera') ? 'manual' : scanMode;
+  var st = (scanMode === 'manual') ? scanStatus : '';
+  attNet.send({
+    action: 'record',
+    ts: attNet.stamp(),
+    params: { code: code, method: method, kind: 'lesson', lesson: CUR.lesson, status: st }
+  }).then(function (r) {
+    scanBusy = false;
+    var where = 'حصة ' + CUR.lesson;
+    if (r && r.queued) {
+      scanBanner('warn', 'اتسجل على الجهاز', code, where + ' · هيرفع للدريف أول ما النت يرجع');
+      beep(880, 0.15);
+      return;
+    }
+    if (r && r.ok) {
+      scanBanner(r.status === ST.ABSENT ? 'warn' : 'ok',
+        r.status === ST.ABSENT ? 'اتسجل غايب' : 'تم تسجيل الحضور',
+        r.name, (r.group || '') + ' · ' + where + ' · ' + (r.status || '') + ' · ' + (r.time || '') + ' · ' + (r.method || ''));
+      beep(r.status === ST.ABSENT ? 392 : 1046, 0.15);
+      flash(r.status === ST.ABSENT ? 'flash-dup' : 'flash-ok');
+      loadRoster();
+      return;
+    }
+    if (r && r.reason === 'duplicate') {
+      scanBanner('dup', 'مسجل قبل كده', r.name, where + ' · ' + (r.status || '') + ' · ' + (r.time || ''));
+      beep(392, 0.3);
+      flash('flash-dup');
+      return;
+    }
+    if (r && r.reason === 'notfound') {
+      scanBanner('bad', 'كود غير معروف', code, 'الكود ده مش في قايمة الطلاب');
+      beep(196, 0.4);
+      flash('flash-bad');
+      return;
+    }
+    scanBanner('bad', 'مشكلة في التسجيل', '', (r && r.error) ? r.error : '');
+    beep(196, 0.3);
+  }).catch(function (e) {
+    scanBusy = false;
+    scanBanner('bad', 'مشكلة في الاتصال', '', (e && e.message) ? e.message : '');
+  });
+}
+
+document.getElementById('scanForm').addEventListener('submit', function (ev) {
+  ev.preventDefault();
+  var el = document.getElementById('code');
+  var v = el.value;
+  el.value = '';
+  scanSend(v);
+});
+
+(function () {
+  var tabs = document.querySelectorAll('#scanTabs button');
+  for (var i = 0; i < tabs.length; i++) {
+    tabs[i].addEventListener('click', function () { setScanMode(this.getAttribute('data-m')); });
+  }
+  var sts = document.querySelectorAll('#scanStatusRow button');
+  for (var j = 0; j < sts.length; j++) {
+    sts[j].addEventListener('click', function () {
+      scanStatus = this.getAttribute('data-s');
+      for (var k = 0; k < sts.length; k++) sts[k].className = (sts[k] === this) ? 'on' : '';
+    });
+  }
+  document.getElementById('camBtn').addEventListener('click', function () { camStart(); });
+})();
 
 document.getElementById('loadBtn').addEventListener('click', loadRoster);
 document.getElementById('saveBtn').addEventListener('click', save);
