@@ -533,6 +533,11 @@ function scanSend(raw) {
   var code = String(raw || '').trim();
   if (!code || scanBusy) return;
   if (!CUR.lesson) { scanBanner('bad', 'اختار الفصل والحصة الأول'); return; }
+  if (!CUR.date || dateEl.value !== CUR.date || Number(lessonEl.value) !== CUR.lesson) {
+    scanBanner('warn', 'بيحمّل القائمة…', '', 'استنى لحد ما قايمة الفصل تظهر وبعدين امسح تاني');
+    loadRoster();
+    return;
+  }
   scanBusy = true;
   var method = (scanMode === 'camera') ? 'manual' : scanMode;
   var st = (scanMode === 'manual') ? scanStatus : '';
