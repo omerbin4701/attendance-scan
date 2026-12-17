@@ -86,7 +86,7 @@ body{padding-bottom:96px}
 var API_URL = 'https://script.google.com/macros/s/AKfycbyxqfZjVnr-sPwZ8iaRYyWr8YybWWs7aVLSGSv-bx3tlPVW1gu4R55v8OKDP8IcKHsVNQ/exec';
 var ST = { PRESENT: 'حاضر', LATE: 'متأخر', ABSENT: 'غايب' };
 var MAXL = 7, STARTS = {};
-var ROWS = [], DIRTY = {}, CUR = { group: '', date: '', lesson: 0 }, BUSY = false;
+var ROWS = [], DIRTY = {}, CUR = { group: '', date: '', lesson: 0 }, BUSY = false, PENDING_MSG = null;
 
 var clsEl = document.getElementById('cls');
 var dateEl = document.getElementById('date');
@@ -293,7 +293,8 @@ function loadRoster() {
       DIRTY = {};
       dateEl.value = CUR.date;
       render();
-      setMsg('', '');
+      setMsg(PENDING_MSG ? PENDING_MSG.t : '', PENDING_MSG ? PENDING_MSG.c : '');
+      PENDING_MSG = null;
     })
     .catch(function () { setMsg('مشكلة في الاتصال — جرّب تاني.', 'err'); });
 }
@@ -328,7 +329,8 @@ function save() {
     if (r.added) bits.push('جديد ' + r.added);
     if (r.updated) bits.push('اتعدل ' + r.updated);
     if (r.skipped) bits.push('متخطي ' + r.skipped);
-    setMsg('اتحفظ في الحصة ' + r.lesson + ' · ' + (bits.join(' · ') || 'تمام'), 'ok');
+    PENDING_MSG = { t: 'اتحفظ في الحصة ' + r.lesson + ' · ' + (bits.join(' · ') || 'تمام'), c: 'ok' };
+    setMsg(PENDING_MSG.t, 'ok');
     loadRoster();
   }).catch(function () {
     BUSY = false; btn.disabled = false;
