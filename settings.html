@@ -85,6 +85,26 @@
   </section>
 
   <section>
+    <h2>إضافة طالب</h2>
+    <div class="note" style="margin:0 0 10px">بيضيف طالب واحد على تبويب «الطلاب» بنفس الأعمدة الخمسة. الكود مايتكررش، ومفيش تعديل أو حذف لأي طالب موجود.</div>
+    <button id="addToggle" type="button" style="width:100%">إضافة طالب</button>
+    <div id="addForm" style="display:none;margin-top:12px">
+      <label>اسم الطالب</label>
+      <input type="text" id="nsName" autocomplete="off" style="width:100%">
+      <label>الكود</label>
+      <input type="text" id="nsCode" inputmode="numeric" autocomplete="off" style="width:100%">
+      <label>رقم ولي الأمر (اختياري)</label>
+      <input type="text" id="nsPhone" inputmode="tel" autocomplete="off" style="width:100%">
+      <label>الفصل / المجموعة</label>
+      <select id="nsGroup" style="width:100%"></select>
+      <label>المرحلة</label>
+      <select id="nsStage" style="width:100%"></select>
+      <button id="nsSave" type="button" style="width:100%;margin-top:14px">حفظ الطالب</button>
+      <div id="nsMsg" class="note" style="margin-top:10px"></div>
+    </div>
+  </section>
+
+  <section>
     <h2>كود الموظف</h2>
     <div class="note" style="margin:0 0 10px">الكود ده بيحمي كل الصفحات والأفعال. تقدر تغيّره من هنا في أي وقت. أي جهاز تاني هيسأل عن الكود الجديد أول مرة.</div>
     <label>الكود الحالي</label>
@@ -356,7 +376,82 @@ function buildPreview(rows) {
     }).catch(function () { msg('الرفع فشل — جرّب تاني.', 'bad'); });
   });
 }
+/* ---------- إضافة طالب ---------- */
+var ALLSTUDENTS = [];
+var STAGES_DEFAULT = ['الصف الأول الثانوي', 'الصف الثاني الثانوي', 'الصف الثالث الثانوي'];
+function fillAddSelects() {
+  var gsel = document.getElementById('nsGroup');
+  var ssel = document.getElementById('nsStage');
+  var groups = [], stages = [], seen = {}, seen2 = {};
+  for (var i = 0; i < ALLSTUDENTS.length; i++) {
+    var g = String(ALLSTUDENTS[i].group || '').trim();
+    var st = String(ALLSTUDENTS[i].stage || '').trim();
+    if (g && !seen[g]) { seen[g] = 1; groups.push(g); }
+    if (st && !seen2[st]) { seen2[st] = 1; stages.push(st); }
+  }
+  groups.sort();
+  var gh = '';
+  for (var j = 0; j < groups.length; j++) gh += '<option value="' + esc(groups[j]) + '">' + esc(groups[j]) + '</option>';
+  gsel.innerHTML = gh || '<option value="">مفيش فصول بعد</option>';
+  if (!stages.length) stages = STAGES_DEFAULT;
+  var sh = '<option value="">بدون مرحلة</option>';
+  for (var k = 0; k < stages.length; k++) sh += '<option value="' + esc(stages[k]) + '">' + esc(stages[k]) + '</option>';
+  ssel.innerHTML = sh;
+}
+function loadStudents() {
+  apiGet('action=students').then(function (r) {
+    if (r && r.ok) { ALLSTUDENTS = r.students || []; fillAddSelects(); }
+  }).catch(function () {});
+}
+function addSay(t, cls) { var m = document.getElementById('nsMsg'); m.textContent = t; m.className = cls || 'note'; }
+document.getElementById('addToggle').addEventListener('click', function () {
+  var f = document.getElementById('addForm');
+  var open = f.style.display !== 'none';
+  f.style.display = open ? 'none' : 'block';
+  this.textContent = open ? 'إضافة طالب' : 'إغلاق';
+  if (!open) { document.getElementById('nsName').focus(); addSay(''); }
+});
+document.getElementById('nsSave').addEventListener('click', function () {
+  var name = (document.getElementById('nsName').value || '').trim();
+  var code = (document.getElementById('nsCode').value || '').trim();
+  var phone = (document.getElementById('nsPhone').value || '').trim();
+  var group = document.getElementById('nsGroup').value || '';
+  var stage = document.getElementById('nsStage').value || '';
+  if (!name) { addSay('اكتب اسم الطالب.', 'note err'); return; }
+  if (!code) { addSay('اكتب كود الطالب.', 'note err'); return; }
+  for (var i = 0; i < ALLSTUDENTS.length; i++) {
+    if (String(ALLSTUDENTS[i].code).toUpperCase() === code.toUpperCase()) {
+      addSay('الكود ' + code + ' مستخدم بالفعل للطالب: ' + ALLSTUDENTS[i].name + ' — اختار كود تاني.', 'note err');
+      return;
+    }
+  }
+  var btn = this;
+  btn.disabled = true;
+  addSay('بيحفظ…');
+  apiPost({ action: 'addstudent', code: code, name: name, group: group, stage: stage, phone: phone }).then(function () {
+    setTimeout(function () {
+      apiGet('action=students').then(function (r) {
+        btn.disabled = false;
+        if (!r || !r.ok) { addSay('اتبعث لكن مش قادر أتأكد — افتح الصفحة تاني.', 'note err'); return; }
+        ALLSTUDENTS = r.students || [];
+        var found = null;
+        for (var j = 0; j < ALLSTUDENTS.length; j++) { if (String(ALLSTUDENTS[j].code).toUpperCase() === code.toUpperCase()) found = ALLSTUDENTS[j]; }
+        if (found) {
+          addSay('اتضاف الطالب: ' + found.name + ' (كود ' + found.code + ') — إجمالي الطلاب دلوقتي ' + ALLSTUDENTS.length + '.', 'note');
+          document.getElementById('nsName').value = '';
+          document.getElementById('nsCode').value = '';
+          document.getElementById('nsPhone').value = '';
+          fillAddSelects();
+        } else {
+          addSay('مش لاقي الطالب بعد الحفظ — جرّب تفتح الصفحة تاني.', 'note err');
+        }
+      }).catch(function () { btn.disabled = false; addSay('تعذر التأكد من الحفظ.', 'note err'); });
+    }, 1600);
+  }).catch(function () { btn.disabled = false; addSay('تعذر الحفظ — جرّب تاني.', 'note err'); });
+});
+
 load();
+loadStudents();
 </script>
 </body>
 </html>
