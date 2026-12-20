@@ -6,6 +6,7 @@
 <title>إعدادات الحضور</title>
 <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
 <link rel="stylesheet" href="./app.css">
+<script src="./theme.js"></script>
 <script src="./auth.js"></script>
 <script src="./offline.js"></script>
 <script src="./nav.js"></script>
@@ -103,6 +104,13 @@
       <button id="nsSave" type="button" style="width:100%;margin-top:14px">حفظ الطالب</button>
       <div id="nsMsg" class="note" style="margin-top:10px"></div>
     </div>
+  </section>
+
+  <section>
+    <h2>سمات الألوان</h2>
+    <div class="note" style="margin:0 0 10px">اختار لون الموقع. السمة بتتحفظ على الجهاز ده، وبتتطبق على كل الصفحات والشريط العلوي بعد إعادة التحميل.</div>
+    <div class="themegrid" id="themeGrid"></div>
+    <div id="themeMsg" class="note"></div>
   </section>
 
   <section>
@@ -450,6 +458,37 @@ document.getElementById('nsSave').addEventListener('click', function () {
     }, 1600);
   }).catch(function () { btn.disabled = false; addSay('تعذر الحفظ — جرّب تاني.', 'note err'); });
 });
+
+/* ---------- سمات الألوان ---------- */
+(function () {
+  var grid = document.getElementById('themeGrid');
+  var msg = document.getElementById('themeMsg');
+  if (!grid || !window.attTheme) return;
+  function paint() {
+    var cur = window.attTheme.get();
+    var h = '';
+    for (var i = 0; i < window.attTheme.THEMES.length; i++) {
+      var t = window.attTheme.THEMES[i];
+      h += '<button type="button" class="themebtn' + (t.id === cur ? ' on' : '') + '" data-t="' + t.id + '">' +
+        '<span class="sw"><i style="background:' + t.navy + '"></i><i style="background:' + t.teal + '"></i></span>' +
+        '<span>' + t.name + '</span>' +
+        '<span class="tick">' + (t.id === cur ? '✓' : '') + '</span></button>';
+    }
+    grid.innerHTML = h;
+    var bs = grid.querySelectorAll('button.themebtn');
+    for (var j = 0; j < bs.length; j++) {
+      bs[j].addEventListener('click', function () {
+        var id = this.getAttribute('data-t');
+        window.attTheme.set(id);
+        paint();
+        var nm = '';
+        for (var k = 0; k < window.attTheme.THEMES.length; k++) { if (window.attTheme.THEMES[k].id === id) nm = window.attTheme.THEMES[k].name; }
+        if (msg) msg.textContent = 'السمة اتغيرت لـ«' + nm + '» واتحفظت على الجهاز ده.';
+      });
+    }
+  }
+  paint();
+})();
 
 load();
 loadStudents();

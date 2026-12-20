@@ -34,12 +34,12 @@
   function build() {
     if (document.getElementById('attNav')) return;
     var style = document.createElement('style');
-    style.textContent = '.att-nav{position:fixed;top:0;left:0;right:0;z-index:60;background:linear-gradient(135deg,#123a5a 0%,#0d2c46 100%);box-shadow:0 3px 14px rgba(18,58,90,.28);font-family:Cairo,system-ui,Tahoma,Arial,sans-serif;direction:rtl}' +
+    style.textContent = '.att-nav{position:fixed;top:0;left:0;right:0;z-index:60;background:linear-gradient(135deg,var(--navy,#123a5a) 0%,var(--navy2,#0d2c46) 100%);box-shadow:0 3px 14px rgba(18,58,90,.28);font-family:Cairo,system-ui,Tahoma,Arial,sans-serif;direction:rtl}' +
       '.att-nav .att-nav-in{display:flex;gap:2px;overflow-x:auto;padding:6px 8px 7px;max-width:820px;margin:0 auto;-webkit-overflow-scrolling:touch;scrollbar-width:none}' +
       '.att-nav .att-nav-in::-webkit-scrollbar{display:none}' +
       '.att-nav a{flex:1 0 auto;min-width:62px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;padding:4px 6px;border-radius:12px;color:#cfe0f2;text-decoration:none;font-size:11.5px;font-weight:700;line-height:1.2}' +
       '.att-nav a svg{width:21px;height:21px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}' +
-      '.att-nav a.on{background:#0f8f8f;color:#fff}' +
+      '.att-nav a.on{background:var(--teal,#0f8f8f);color:#fff}' +
       '.att-nav a:active{transform:translateY(1px)}' +
       'body.att-has-nav{padding-top:64px!important}' +
       '@media print{.att-nav{display:none!important}body.att-has-nav{padding-top:0!important}}';

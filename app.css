@@ -1,5 +1,19 @@
 @import url('https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&display=swap');
 :root{--navy:#123a5a;--navy2:#0d2c46;--teal:#0f8f8f;--gold:#c9a227;--bg:#f4f7fa;--surface:#fff;--ink:#12303f;--muted:#5b7183;--line:#dde5ee;--ok:#0f9d58;--late:#d98300;--bad:#c62828;--radius:16px;--shadow:0 2px 12px rgba(18,58,90,.08);--tap:48px}
+
+/* ===== سمات الألوان ===== */
+[data-theme="emerald"]{--navy:#0b5f46;--navy2:#084a37;--teal:#12876a;--gold:#d4af37;--bg:#f2f8f5;--ink:#0f2a22;--muted:#5b7a6f;--line:#d7e6df;--shadow:0 2px 12px rgba(11,95,70,.10)}
+[data-theme="violet"]{--navy:#3a2a6b;--navy2:#2a1d52;--teal:#6b46c1;--gold:#c9a227;--bg:#f5f3fb;--ink:#241a45;--muted:#6b6288;--line:#e0dbf0;--shadow:0 2px 12px rgba(58,42,107,.10)}
+[data-theme="maroon"]{--navy:#6b1f2a;--navy2:#4f151e;--teal:#a83545;--gold:#d4af37;--bg:#faf4f4;--ink:#3a1218;--muted:#7d5a60;--line:#eedddf;--shadow:0 2px 12px rgba(107,31,42,.10)}
+/* ===== اختيار السمة ===== */
+.themegrid{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;margin:0 0 10px}
+.themebtn{display:flex;align-items:center;gap:10px;background:#fff!important;border:2px solid var(--line)!important;border-radius:14px!important;padding:10px 12px!important;min-height:60px!important;text-align:right;justify-content:flex-start!important;color:var(--navy)!important;font-weight:800!important;font-size:15px!important}
+.themebtn.on{border-color:var(--teal)!important;box-shadow:0 0 0 3px rgba(15,143,143,.18)!important}
+.themebtn .sw{width:30px;height:30px;border-radius:50%;flex:0 0 30px;border:2px solid rgba(0,0,0,.08);position:relative;overflow:hidden}
+.themebtn .sw i{position:absolute;inset:0;display:block}
+.themebtn .sw i:first-child{clip-path:polygon(0 0,100% 0,0 100%)}
+.themebtn .sw i:last-child{clip-path:polygon(100% 0,100% 100%,0 100%)}
+.themebtn .tick{color:var(--teal);font-weight:800;margin-inline-start:auto;font-size:16px}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{margin:0;padding:0;overflow-x:hidden;max-width:100%}
 body{font-family:'Cairo',system-ui,Tahoma,Arial,sans-serif!important;background:var(--bg)!important;color:var(--ink)!important;font-size:17px;line-height:1.7;direction:rtl}
