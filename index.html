@@ -144,9 +144,13 @@ api('action=students').then(function (r) {
 
 api('action=report&from=' + t + '&to=' + t).then(function (d) {
   if (!d || !d.ok) return;
-  txt('nPresent', d.pending ? (d.scannedTodayCount || 0) : d.presentTodayCount);
-  txt('nAbsent', d.pending ? '—' : d.absentTodayCount);
-  txt('nLate', (d.lateToday || []).length);
+  if (!d.daysCounted) {
+    txt('nPresent', '—'); txt('nAbsent', '—'); txt('nLate', '—');
+  } else {
+    txt('nPresent', d.pending ? (d.scannedTodayCount || 0) : d.presentTodayCount);
+    txt('nAbsent', d.pending ? '—' : d.absentTodayCount);
+    txt('nLate', (d.lateToday || []).length);
+  }
   var s = document.getElementById('sub');
   if (s) s.textContent = 'النهاردة ' + t + ' · ' + (d.daysCounted ? ('أيام محسوبة: ' + d.daysCounted) : (d.pending ? 'الغياب بيتحسب بعد بداية الحصة ٢' : 'مفيش بيانات محسوبة النهاردة'));
 }).catch(function () {});
