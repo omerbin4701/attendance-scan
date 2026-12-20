@@ -629,7 +629,7 @@ function waMessage(st, rec) {
   lines.push('مرات الغياب: ' + rec.absentDays + (rec.absentDates && rec.absentDates.length ? ' (' + rec.absentDates.join('، ') + ')' : ''));
   var lates = [];
   var linf = rec.lateInfo || [];
-  for (var i = 0; i < linf.length; i++) lates.push(linf[i].date + ' (' + ((linf[i].parts || []).join(' + ')) + ')');
+  for (var i = 0; i < linf.length; i++) lates.push(linf[i].date + ' — ' + ((linf[i].parts || []).join(' + ')));
   lines.push('مرات التأخير: ' + (rec.lateCount || 0) + (lates.length ? ' (' + lates.join('، ') + ')' : ''));
   lines.push('نسبة الحضور: ' + (rec.rate === null ? '—' : rec.rate + '%'));
   return lines.join('\n');
