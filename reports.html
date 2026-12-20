@@ -401,7 +401,7 @@ function openStudent(code) {
     var rec = repByCode(rep, code);
     if (!st || !rec) { out.innerHTML = '<div class="note">مش لاقي بيانات الطالب ده.</div>'; return; }
     var abs = rec.absentDates || [];
-    var late = rec.lateLabels || [];
+    var late = rec.lateInfo || [];
     var h = '<div class="rep-head">تقرير حضور طالب</div>' +
       '<div class="rep-sub">الفترة: كل الأيام المسجلة حتى ' + esc(todayStr()) + ' · أيام الدراسة المحسوبة: ' + rec.days + '</div>' +
       '<table class="kv">' +
@@ -414,7 +414,7 @@ function openStudent(code) {
       '<div class="stat"><div class="n">' + rec.days + '</div><div class="t">أيام الدراسة</div></div>' +
       '<div class="stat"><div class="n good">' + rec.presentDays + '</div><div class="t">أيام الحضور</div></div>' +
       '<div class="stat"><div class="n bad">' + rec.absentDays + '</div><div class="t">مرات الغياب</div></div>' +
-      '<div class="stat"><div class="n">' + (rec.lateDays || 0) + '</div><div class="t">مرات التأخير</div></div>' +
+      '<div class="stat"><div class="n">' + (rec.lateCount || 0) + '</div><div class="t">مرات التأخير</div></div>' +
       '<div class="stat"><div class="n">' + (rec.rate === null ? '—' : rec.rate + '%') + '</div><div class="t">نسبة الحضور</div></div>' +
       '</div>';
     h += '<h3 class="sec">تواريخ الغياب (' + abs.length + ')</h3>';
@@ -428,7 +428,7 @@ function openStudent(code) {
     if (!late.length) h += '<div class="note">مفيش تأخير مسجل.</div>';
     else {
       h += '<table><thead><tr><th>#</th><th>التاريخ</th><th>الحالة</th></tr></thead><tbody>';
-      for (var j = 0; j < late.length; j++) h += '<tr><td>' + (j + 1) + '</td><td>' + esc(late[j].date) + '</td><td>' + esc(late[j].label) + '</td></tr>';
+      for (var j = 0; j < late.length; j++) h += '<tr><td>' + (j + 1) + '</td><td>' + esc(late[j].date) + '</td><td>' + esc((late[j].parts || []).join(' + ')) + '</td></tr>';
       h += '</tbody></table>';
     }
     h += '<h3 class="sec">ملاحظات</h3>' +
@@ -471,8 +471,8 @@ function classReport(rep, cls, date) {
     var rec = repByCode(rep, st.code);
     var status = 'مش مسجل', cls2 = 'note';
     if (rec && rec.days > 0) {
-      if (rec.lateDays > 0) { status = 'متأخر'; cls2 = 'bad'; late.push({ name: st.name, code: st.code, label: (rec.lateLabels[0] || {}).label || 'متأخر' }); }
-      else if (rec.absentDays > 0) { status = 'غايب'; cls2 = 'bad'; absent.push(st); }
+      if (rec.absentDays > 0) { status = 'غايب'; cls2 = 'bad'; absent.push(st); }
+      else if ((rec.lateCount || 0) > 0) { status = 'متأخر'; cls2 = 'bad'; late.push({ name: st.name, code: st.code, label: ((rec.lateInfo[0] || {}).parts || []).join(' + ') }); }
       else { status = 'حاضر'; cls2 = 'good'; present.push(st); }
     } else { nodata.push(st); }
     rows += '<tr><td>' + esc(st.code) + '</td><td>' + esc(st.name) + '</td><td class="' + cls2 + '">' + esc(status) + '</td></tr>';
@@ -535,8 +535,8 @@ function totalReport(rep, date) {
       total++;
       var rec = repByCode(rep, STUDENTS[j].code);
       if (!rec || !(rec.days > 0)) continue;
-      if (rec.lateDays > 0) late++;
-      else if (rec.absentDays > 0) absent++;
+      if (rec.absentDays > 0) absent++;
+      else if ((rec.lateCount || 0) > 0) late++;
       else present++;
     }
     tTotal += total; tPresent += present + late; tAbsent += absent; tLate += late;
@@ -628,8 +628,9 @@ function waMessage(st, rec) {
   lines.push('أيام الحضور: ' + rec.presentDays);
   lines.push('مرات الغياب: ' + rec.absentDays + (rec.absentDates && rec.absentDates.length ? ' (' + rec.absentDates.join('، ') + ')' : ''));
   var lates = [];
-  for (var i = 0; i < (rec.lateLabels || []).length; i++) lates.push(rec.lateLabels[i].date + ' — ' + rec.lateLabels[i].label);
-  lines.push('مرات التأخير: ' + (rec.lateDays || 0) + (lates.length ? ' (' + lates.join('، ') + ')' : ''));
+  var linf = rec.lateInfo || [];
+  for (var i = 0; i < linf.length; i++) lates.push(linf[i].date + ' (' + ((linf[i].parts || []).join(' + ')) + ')');
+  lines.push('مرات التأخير: ' + (rec.lateCount || 0) + (lates.length ? ' (' + lates.join('، ') + ')' : ''));
   lines.push('نسبة الحضور: ' + (rec.rate === null ? '—' : rec.rate + '%'));
   return lines.join('\n');
 }
