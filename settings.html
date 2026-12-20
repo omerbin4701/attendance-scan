@@ -79,7 +79,7 @@
 
   <section>
     <h2>رفع ملف الطلاب</h2>
-    <div class="note" style="margin:0 0 10px">ملف Excel (xlsx / xls) أو CSV. الأعمدة: كود · الاسم · الصف/المجموعة · المرحلة (المرحلة اختيارية). الرفع بيستبدل تبويب «الطلاب» بالكامل بعد تأكيدك.</div>
+    <div class="note" style="margin:0 0 10px">ملف Excel (xlsx / xls) أو CSV. الأعمدة: كود · الاسم · الصف/المجموعة · المرحلة (اختيارية) · رقم ولي الأمر (اختياري — بيستخدم في إرسال تقرير الواتساب). الأعمدة الاختيارية تقدر تسيبها فاضية، والرفع بيستبدل تبويب «الطلاب» بالكامل بعد تأكيدك.</div>
     <input type="file" id="studentsFile" accept=".xlsx,.xls,.csv">
     <div id="preview" style="margin-top:12px"></div>
   </section>
@@ -312,6 +312,7 @@ function buildPreview(rows) {
   var ni = find(['اسم', 'الاسم', 'name']);
   var gi = find(['الصف/المجموعة', 'مجموعة', 'الصف', 'صف', 'group', 'class']);
   var sti = find(['المرحلة', 'مرحلة', 'stage', 'grade', 'level']);
+  var pi = find(['رقم ولي الأمر', 'رقم ولى الأمر', 'رقم ولي الامر', 'رقم ولى الامر', 'رقم ولي امر', 'رقم الهاتف', 'الهاتف', 'هاتف', 'واتساب', 'whatsapp', 'phone', 'موبايل', 'ولي الأمر', 'ولى الأمر']);
   if (ci < 0 || ni < 0) {
     document.getElementById('preview').innerHTML = '<div class="note err">الملف لازم يكون فيه عمود «الكود» وعمود «الاسم». الأعمدة اللي لقيتها: ' + esc(head.join(' · ')) + '</div>';
     return;
@@ -323,18 +324,22 @@ function buildPreview(rows) {
     var name = String(row[ni] == null ? '' : row[ni]).trim();
     var group = gi >= 0 ? String(row[gi] == null ? '' : row[gi]).trim() : '';
     var stage = sti >= 0 ? String(row[sti] == null ? '' : row[sti]).trim() : '';
+    var phone = pi >= 0 ? String(row[pi] == null ? '' : row[pi]).trim() : '';
     if (!code && !name) { empty++; continue; }
     if (!code || !name) { bad++; continue; }
     if (seen[code]) { dup++; continue; }
     seen[code] = true;
-    list.push({ code: code, name: name, group: group, stage: stage });
+    list.push({ code: code, name: name, group: group, stage: stage, phone: phone });
   }
   PENDING = list;
-  var h = '<table><thead><tr><th>الكود</th><th>الاسم</th><th>الصف/المجموعة</th><th>المرحلة</th></tr></thead><tbody>';
+  var h = '<table><thead><tr><th>الكود</th><th>الاسم</th><th>الصف/المجموعة</th><th>المرحلة</th><th>رقم ولي الأمر</th></tr></thead><tbody>';
   var show = list.slice(0, 8);
-  for (var i = 0; i < show.length; i++) h += '<tr><td>' + esc(show[i].code) + '</td><td>' + esc(show[i].name) + '</td><td>' + esc(show[i].group) + '</td><td>' + esc(show[i].stage) + '</td></tr>';
+  for (var i = 0; i < show.length; i++) h += '<tr><td>' + esc(show[i].code) + '</td><td>' + esc(show[i].name) + '</td><td>' + esc(show[i].group) + '</td><td>' + esc(show[i].stage) + '</td><td>' + (show[i].phone ? esc(show[i].phone) : '<span class="note">—</span>') + '</td></tr>';
   h += '</tbody></table>';
+  var noPhone = 0;
+  for (var q = 0; q < list.length; q++) { if (!list[q].phone) noPhone++; }
   h += '<div class="note" style="margin-top:10px">الملف فيه ' + rows.length + ' صف · صالح: <b>' + list.length + '</b> · مكرر الكود: <b>' + dup + '</b> · صفوف فاضية: <b>' + empty + '</b>' + (bad ? ' · ناقص كود أو اسم: <b>' + bad + '</b>' : '') + '</div>';
+  h += '<div class="note" style="margin-top:6px">' + (pi < 0 ? 'الملف مفيهوش عمود «رقم ولي الأمر» — تقدر تضيفه بأي اسم زي: رقم ولي الأمر / واتساب / هاتف.' : 'عمود رقم ولي الأمر: <b>' + esc(head[pi]) + '</b>' + (noPhone ? ' · <b>' + noPhone + '</b> طالب من غير رقم' : ' · كل الطلاب ليهم أرقام')) + '</div>';
   h += '<button id="confirmUpload" style="margin-top:10px;width:100%">استبدل تبويب الطلاب بـ' + list.length + ' طالب</button>';
   document.getElementById('preview').innerHTML = h;
   document.getElementById('confirmUpload').addEventListener('click', function () {

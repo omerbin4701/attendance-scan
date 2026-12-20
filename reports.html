@@ -5,34 +5,67 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>تقارير الحضور</title>
 <style>
-body{font-family:system-ui,"Segoe UI",Tahoma,Arial,sans-serif;background:#f4f6f9;color:#111;margin:0;padding:14px;font-size:17px}
-h1{font-size:24px;margin:0 0 4px}
-.sub{color:#5a6b82;font-size:14px;margin-bottom:14px}
-.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px;margin-bottom:16px}
-.card{background:#fff;border-radius:14px;padding:12px 14px;box-shadow:0 1px 4px rgba(0,0,0,.08)}
-.card .n{font-size:26px;font-weight:800}
-.card .t{font-size:13px;color:#5a6b82}
-section{background:#fff;border-radius:14px;padding:12px 14px;margin-bottom:14px;box-shadow:0 1px 4px rgba(0,0,0,.08)}
-h2{font-size:18px;margin:4px 0 10px}
-table{width:100%;border-collapse:collapse;font-size:15px}
-th,td{padding:8px 6px;border-bottom:1px solid #e6eaf0;text-align:right}
-th{background:#f0f4fa;font-size:14px}
-.bad{color:#b91c1c;font-weight:800}.good{color:#0a7c33;font-weight:800}.late{color:#8a5300;font-weight:800}
-.bar{height:8px;background:#e6eaf0;border-radius:6px;overflow:hidden;min-width:70px}
-.bar i{display:block;height:100%;background:#1a56db}
-button{font-size:16px;padding:11px 14px;border-radius:12px;border:0;background:#1a56db;color:#fff;font-weight:700;margin:0 0 10px 8px}
-button.gray{background:#46536b}
-.empty{color:#5a6b82}
-.todo{border:1px dashed #cbd5e0;border-radius:12px;padding:10px 12px;color:#5a6b82;font-size:15px}
-@media print{body{background:#fff}button{display:none}section,.card{box-shadow:none;border:1px solid #ddd}}
+body{background:#f4f7fa}
+.app{max-width:760px;margin:0 auto;padding:0 14px 60px}
+.repbtns{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:0 0 14px}
+.repbtns button{width:100%;background:#fff!important;color:var(--navy)!important;border:1.5px solid var(--line)!important;font-size:15.5px!important;min-height:56px!important;border-radius:14px!important}
+.repbtns button.on{background:var(--navy)!important;color:#fff!important;border-color:var(--navy)!important}
+.panel{display:none}
+.panel.active{display:block}
+.filters{display:flex;flex-wrap:wrap;gap:10px;align-items:flex-end;margin:0 0 12px}
+.filters>div{flex:1 1 140px}
+.filters label{margin:0 0 6px!important}
+input[type=date],input[type=search]{background:#fff;color:var(--ink);border:1.5px solid var(--line);border-radius:12px;min-height:48px;font-family:'Cairo',sans-serif;font-size:16px;padding:8px 12px;width:100%}
+input[type=search]{font-size:17px}
+select{width:100%}
+.stats2{display:grid;grid-template-columns:repeat(auto-fit,minmax(104px,1fr));gap:10px;margin:0 0 14px}
+.stat{background:#fff;border:1px solid var(--line);border-radius:14px;padding:10px 12px;box-shadow:var(--shadow)}
+.stat .n{font-size:26px;font-weight:800;color:var(--navy);font-variant-numeric:tabular-nums;line-height:1.3}
+.stat .t{font-size:12.5px;color:var(--muted)}
+.rep-head{font-size:18px;font-weight:800;color:var(--navy);margin:0 0 4px}
+.rep-sub{font-size:13.5px;color:var(--muted);margin:0 0 12px}
+table.kv{font-size:15px;margin:0 0 14px}
+table.kv th{width:34%;background:#eef3f8;color:var(--navy);text-align:right;font-weight:700}
+table.kv th,table.kv td{border:1px solid var(--line);padding:9px 10px}
+h3.sec{font-size:15.5px;color:var(--navy);margin:16px 0 8px;font-weight:800}
+.sr{display:block;width:100%;text-align:right;background:#f7fafd!important;color:var(--ink)!important;border:1.5px solid var(--line)!important;font-weight:600!important;font-size:15.5px!important;min-height:52px!important;justify-content:flex-start!important;margin:0 0 8px!important;padding:10px 12px!important}
+.sr b{color:var(--navy)}
+.sr .cd{color:var(--muted);font-size:13px;margin-inline-start:8px}
+.notebox{border:1.5px solid var(--line);border-radius:12px;padding:10px 12px;min-height:76px;background:#fff;font-size:15.5px;white-space:pre-wrap}
+textarea{width:100%;min-height:96px;border:1.5px solid var(--line);border-radius:12px;padding:10px 12px;font-family:'Cairo',sans-serif;font-size:16px;background:#fff;color:var(--ink);resize:vertical}
+.walist{max-height:340px;overflow:auto;border:1px solid var(--line);border-radius:12px;background:#fff;padding:6px}
+.wast{display:flex!important;align-items:center;gap:10px;background:#fff!important;border-bottom:1px solid var(--line)!important;border-radius:0!important;min-height:48px!important;padding:6px 8px!important;margin:0!important;color:var(--ink)!important;font-size:15px!important;font-weight:600!important}
+.wast input{width:22px;height:22px;accent-color:var(--teal)}
+.wast .ph{color:var(--muted);font-size:13px;margin-inline-start:auto;font-variant-numeric:tabular-nums}
+.wast .ph.no{color:var(--bad);font-weight:700}
+.wacard{background:#fff;border:1px solid var(--line);border-radius:14px;padding:12px;margin:0 0 10px;box-shadow:var(--shadow)}
+.wacard .nm{font-weight:800;color:var(--navy);font-size:16px}
+.wacard .ph{color:var(--muted);font-size:14px;font-variant-numeric:tabular-nums;margin:2px 0 8px}
+.wacard .row{display:flex;gap:8px;flex-wrap:wrap}
+.wacard .row a,.wacard .row button{flex:1 1 130px;text-decoration:none}
+.wa-msg{background:#f7fafd;border:1px dashed var(--line);border-radius:10px;padding:8px 10px;font-size:13px;color:var(--muted);white-space:pre-wrap;margin:8px 0 0;max-height:120px;overflow:auto}
+.cnt{font-size:14px;color:var(--muted);margin:0 0 10px}
+@media print{
+  .panel{display:none!important}
+  .panel.active{display:block!important}
+  .filters,.repbtns,.wa-msg,textarea,.walist,.wacard .row{display:none!important}
+  .wacard{border:1px solid #bbb}
+  .notebox{min-height:80px}
+  table.kv th{background:#fff!important;color:#000!important}
+  .stats2{grid-template-columns:repeat(4,1fr)!important;gap:8px!important}
+  .stat{border:1px solid #bbb!important;padding:6px!important}
+  .stat .n{font-size:17pt!important;color:#000!important}
+  .stat .t{font-size:9pt!important}
+  h3.sec{font-size:11pt;border-bottom:1px solid #000;padding-bottom:3px}
+}
 </style>
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="./app.css">
-<style>.rangefilter{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:0 0 10px}.rangefilter label{display:inline-block!important;margin:0!important}.rangefilter input{max-width:170px}</style>
 <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
 <script src="./auth.js"></script>
 </head>
 <body>
+<div class="app">
 <div class="schoolbar" id="schoolBar">
   <div class="sb-line" id="sbGov"></div>
   <div class="sb-line" id="sbAdmin"></div>
@@ -40,73 +73,122 @@ button.gray{background:#46536b}
   <div class="sb-desc" id="sbDesc"></div>
   <span class="sb-gold"></span>
 </div>
-<script>
-(function () {
-  var API = 'https://script.google.com/macros/s/AKfycbyxqfZjVnr-sPwZ8iaRYyWr8YybWWs7aVLSGSv-bx3tlPVW1gu4R55v8OKDP8IcKHsVNQ/exec';
-  var tries = 0;
-  function fill(s) {
-    if (!s) return;
-    document.getElementById('sbGov').textContent = s.governorate || '';
-    document.getElementById('sbAdmin').textContent = s.educationAdmin || '';
-    document.getElementById('sbSchool').textContent = s.schoolName || 'نظام حضور الطلاب';
-    document.getElementById('sbDesc').textContent = s.description || '';
-  }
-  function load() {
-    tries++;
-    var cb = '__hdr' + Math.floor(Math.random() * 1e9);
-    var sc = document.createElement('script');
-    var done = false;
-    var t = setTimeout(function () { if (!done) { done = true; retry(); } }, 8000);
-    window[cb] = function (r) {
-      if (done) return;
-      done = true; clearTimeout(t);
-      if (r && r.ok && r.schoolName) { fill(r); return; }
-      retry();
-    };
-    sc.onerror = function () { if (!done) { done = true; clearTimeout(t); retry(); } };
-    sc.src = API + '?action=getsettings&_=' + Date.now() + (window.attStaff ? attStaff.qs() : '') + '&callback=' + cb;
-    document.body.appendChild(sc);
-  }
-  function retry() { if (tries < 4) setTimeout(load, 900 * tries); }
-  load();
-})();
-</script>
 
 <h1>تقارير الحضور</h1>
-<div class="sub" id="sub">بيحمّل…</div>
-<div class="rangefilter">
-  <label>من تاريخ</label><input type="date" id="fromDate">
-  <label>إلى تاريخ</label><input type="date" id="toDate">
-  <button id="applyRange">تحديث</button>
+<div class="sub note" id="sub">بيحمّل…</div>
+
+<div class="repbtns">
+  <button data-p="dash" class="on">لوحة اليوم</button>
+  <button data-p="student">تقرير طالب</button>
+  <button data-p="klass">تقرير فصل</button>
+  <button data-p="total">تقرير إجمالي</button>
+  <button data-p="wa" style="grid-column:1/-1">إرسال تقرير واتساب</button>
 </div>
-<button id="csv">تصدير CSV</button>
-<button id="xls" class="gray">تصدير Excel</button>
-<button id="pdf" class="gray">طباعة / PDF</button>
-<div class="cards" id="cards"></div>
-<section>
-  <h2>غياب النهاردة</h2>
-  <div id="absentToday"><div class="empty">بيحمّل…</div></div>
-</section>
-<section>
-  <h2>حضروا متأخر في حصة النهاردة</h2>
-  <div id="lateToday"><div class="empty">بيحمّل…</div></div>
-</section>
-<section>
-  <h2>آخر التسجيلات</h2>
-  <div id="recent"><div class="empty">بيحمّل…</div></div>
-</section>
-<section>
-  <h2>نسبة حضور كل طالب</h2>
-  <div id="perStudent"><div class="empty">بيحمّل…</div></div>
-</section>
-<section class="noprint">
-  <h2>تقارير جاية</h2>
-  <div class="todo">مكان محجوز لتقارير تانية (غياب بالحصة، تأخير متكرر، مقارنة أسابيع) — تحدد ونضيفها هنا.</div>
-</section>
-<div class="sub noprint"><a href="./class.html">حضور الحصة</a> · <a href="./index.html">صفحة المسح</a> · <a href="./settings.html">الإعدادات</a> · <a href="./cards.html">الكروت</a> · <a href="./diag.html">تشخيص الكاميرا</a></div>
+
+<!-- ============ لوحة اليوم ============ -->
+<div class="panel active" id="pDash">
+  <section>
+    <div class="filters">
+      <div><label>من تاريخ</label><input type="date" id="fromDate"></div>
+      <div><label>إلى تاريخ</label><input type="date" id="toDate"></div>
+      <div style="flex:0 0 auto"><button id="applyRange">تحديث</button></div>
+    </div>
+    <div class="row" style="display:flex;gap:8px;flex-wrap:wrap">
+      <button id="csv" class="gray">تصدير CSV</button>
+      <button id="xls" class="gray">تصدير Excel</button>
+      <button id="pdf" class="gray">طباعة / PDF</button>
+    </div>
+  </section>
+  <div class="stats2" id="cards"></div>
+  <section>
+    <h2>غياب النهاردة</h2>
+    <div id="absentToday"><div class="note">بيحمّل…</div></div>
+  </section>
+  <section>
+    <h2>حضروا متأخر في حصة النهاردة</h2>
+    <div id="lateToday"><div class="note">بيحمّل…</div></div>
+  </section>
+  <section>
+    <h2>آخر التسجيلات</h2>
+    <div id="recent"><div class="note">بيحمّل…</div></div>
+  </section>
+  <section>
+    <h2>نسبة حضور كل طالب</h2>
+    <div id="perStudent"><div class="note">بيحمّل…</div></div>
+  </section>
+</div>
+
+<!-- ============ تقرير طالب ============ -->
+<div class="panel" id="pStudent">
+  <section>
+    <h2>تقرير طالب</h2>
+    <label>ابحث باسم الطالب أو كوده</label>
+    <input type="search" id="stSearch" placeholder="مثال: 1001 أو أحمد" autocomplete="off">
+    <div id="stResults" style="margin-top:10px"></div>
+    <div id="stReport" style="margin-top:6px"></div>
+  </section>
+</div>
+
+<!-- ============ تقرير فصل ============ -->
+<div class="panel" id="pKlass">
+  <section>
+    <h2>تقرير فصل</h2>
+    <div class="filters">
+      <div><label>الصف / المجموعة</label><select id="clsSel"></select></div>
+      <div><label>التاريخ</label><input type="date" id="clsDate"></div>
+      <div style="flex:0 0 auto"><button id="clsGo">عرض التقرير</button></div>
+    </div>
+    <div id="clsOut"></div>
+  </section>
+</div>
+
+<!-- ============ تقرير إجمالي ============ -->
+<div class="panel" id="pTotal">
+  <section>
+    <h2>تقرير إجمالي للمدرسة</h2>
+    <div class="filters">
+      <div><label>التاريخ</label><input type="date" id="totDate"></div>
+      <div style="flex:0 0 auto"><button id="totGo">عرض التقرير</button></div>
+    </div>
+    <div id="totOut"></div>
+  </section>
+</div>
+
+<!-- ============ واتساب ============ -->
+<div class="panel" id="pWa">
+  <section>
+    <h2>إرسال تقرير لولي الأمر على واتساب</h2>
+    <div class="filters">
+      <div><label>الصف / المجموعة</label><select id="waCls"></select></div>
+      <div><label>بحث</label><input type="search" id="waSearch" placeholder="اسم أو كود"></div>
+    </div>
+    <div class="row" style="display:flex;gap:8px;flex-wrap:wrap;margin:0 0 10px">
+      <button id="waAll" class="gray">تحديد الكل</button>
+      <button id="waNone" class="gray">إلغاء التحديد</button>
+      <button id="waBuild">جهّز الرسايل</button>
+    </div>
+    <div class="cnt" id="waCnt"></div>
+    <div class="walist" id="waList"></div>
+    <div id="waOut" style="margin-top:14px"></div>
+  </section>
+</div>
+
+<div class="note noprint" style="margin-top:8px">
+  <a href="./class.html">حضور الحصة</a> · <a href="./index.html">صفحة المسح</a> · <a href="./settings.html">الإعدادات</a> · <a href="./cards.html">الكروت</a> · <a href="./diag.html">تشخيص الكاميرا</a>
+</div>
+</div>
+
+<div class="print-foot" id="printFoot">
+  <div class="sig"><div class="line" id="sigT"></div><div>توقيع المعلم: <span id="footTeacher"></span></div></div>
+  <div class="sig"><div class="line" id="sigP"></div><div>مدير المدرسة: <span id="footPrincipal"></span></div></div>
+</div>
+
 <script>
 var API_URL = 'https://script.google.com/macros/s/AKfycbyxqfZjVnr-sPwZ8iaRYyWr8YybWWs7aVLSGSv-bx3tlPVW1gu4R55v8OKDP8IcKHsVNQ/exec';
 var DATA = null, SUM = null;
+var STUDENTS = [], NOTES = {}, SCHOOL = {};
+var ALLREP = null;
+
 function api(q) {
   return new Promise(function (resolve, reject) {
     var cb = '__cb' + Math.floor(Math.random() * 1e9);
@@ -119,38 +201,102 @@ function api(q) {
     document.body.appendChild(s);
   });
 }
+function apiPost(payload) {
+  if (window.attStaff) { if (!payload.staff) payload.staff = attStaff.get(); if (!payload.did) payload.did = attStaff.did(); }
+  return fetch(API_URL, {
+    method: 'POST', mode: 'no-cors',
+    headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+    body: JSON.stringify(payload)
+  });
+}
 function esc(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]; }); }
+function p2(n) { return (n < 10 ? '0' : '') + n; }
+function todayStr() { var d = new Date(); return d.getFullYear() + '-' + p2(d.getMonth() + 1) + '-' + p2(d.getDate()); }
+function n0(v) { return (v === null || v === undefined || v === '') ? 0 : Number(v); }
+function waPhone(p) {
+  var s = String(p || '').replace(/[^\d+]/g, '');
+  if (s.indexOf('+') === 0) s = s.slice(1);
+  if (!s) return '';
+  if (s.indexOf('00') === 0) s = s.slice(2);
+  if (s.charAt(0) === '0') s = '20' + s.slice(1);
+  if (s.length < 8 || s.length > 15) return '';
+  return s;
+}
+function byCode(code) {
+  for (var i = 0; i < STUDENTS.length; i++) { if (String(STUDENTS[i].code) === String(code)) return STUDENTS[i]; }
+  return null;
+}
+function groups() {
+  var seen = {}, out = [];
+  for (var i = 0; i < STUDENTS.length; i++) {
+    var g = String(STUDENTS[i].group || '').trim();
+    if (!g || seen[g]) continue;
+    seen[g] = true; out.push(g);
+  }
+  out.sort();
+  return out;
+}
+function repByCode(rep, code) {
+  if (!rep || !rep.perStudent) return null;
+  for (var i = 0; i < rep.perStudent.length; i++) { if (String(rep.perStudent[i].code) === String(code)) return rep.perStudent[i]; }
+  return null;
+}
+function noteOf(code) { return NOTES[String(code)] || ''; }
+
+/* ---------- التنقل بين التقارير ---------- */
+function showPanel(id) {
+  var ps = document.querySelectorAll('.panel');
+  for (var i = 0; i < ps.length; i++) ps[i].className = 'panel';
+  document.getElementById('p' + id.charAt(0).toUpperCase() + id.slice(1)).className = 'panel active';
+  var bs = document.querySelectorAll('.repbtns button');
+  for (var j = 0; j < bs.length; j++) bs[j].className = (bs[j].getAttribute('data-p') === id) ? 'on' : '';
+  window.scrollTo(0, 0);
+}
+(function () {
+  var bs = document.querySelectorAll('.repbtns button');
+  for (var i = 0; i < bs.length; i++) {
+    bs[i].addEventListener('click', function () {
+      var p = this.getAttribute('data-p');
+      showPanel(p);
+      if (p === 'klass' && !document.getElementById('clsOut').innerHTML) loadClass();
+      if (p === 'total' && !document.getElementById('totOut').innerHTML) loadTotal();
+      if (p === 'wa') renderWaList();
+    });
+  }
+})();
+
+/* ---------- لوحة اليوم ---------- */
 function render(d, s) {
   DATA = d; SUM = s;
   var late = s && s.late ? s.late : 0;
-  document.getElementById('sub').textContent = 'من ' + (d.from || d.date) + ' إلى ' + (d.to || d.date) + ' · ' + d.totalStudents + ' طالب · أيام محسوبة: ' + d.daysCounted + ' · الطابور ' + d.queueStart + ' · تأخير الحصة ' + d.lessonLateMinutes + ' دقيقة';
+  document.getElementById('sub').textContent = 'من ' + (d.from || d.date) + ' إلى ' + (d.to || d.date) + ' · ' + d.totalStudents + ' طالب · أيام محسوبة: ' + d.daysCounted;
   var totalAbsentDays = 0;
   for (var z = 0; z < d.perStudent.length; z++) totalAbsentDays += d.perStudent[z].absentDays;
   document.getElementById('cards').innerHTML =
-    '<div class="card"><div class="n good">' + (d.pending ? (d.scannedTodayCount || 0) : d.presentTodayCount) + '</div><div class="t">' + (d.pending ? 'سجّلوا النهاردة' : 'حضور النهاردة') + '</div></div>' +
-    '<div class="card"><div class="n">' + late + '</div><div class="t">متأخرين في الطابور</div></div>' +
-    '<div class="card"><div class="n bad">' + (d.absentTodayCount === null || d.absentTodayCount === undefined ? '—' : d.absentTodayCount) + '</div><div class="t">غياب النهاردة</div></div>' +
-    '<div class="card"><div class="n">' + (d.rateToday === null || d.rateToday === undefined ? '—' : d.rateToday + '%') + '</div><div class="t">نسبة الحضور النهاردة</div></div>' +
-    '<div class="card"><div class="n">' + d.rateOverall + '%</div><div class="t">نسبة الحضور العامة</div></div>' +
-    '<div class="card"><div class="n">' + totalAbsentDays + '</div><div class="t">إجمالي أيام الغياب</div></div>' +
-    '<div class="card"><div class="n">' + (d.lateTotal || 0) + '</div><div class="t">تأخير الطابور في الفترة</div></div>' +
-    '<div class="card"><div class="n">' + (d.lateAttendTotal || 0) + '</div><div class="t">حضر متأخر في حصة</div></div>';
+    '<div class="stat"><div class="n good">' + (d.pending ? (d.scannedTodayCount || 0) : d.presentTodayCount) + '</div><div class="t">' + (d.pending ? 'سجّلوا النهاردة' : 'حضور النهاردة') + '</div></div>' +
+    '<div class="stat"><div class="n">' + late + '</div><div class="t">متأخرين في الطابور</div></div>' +
+    '<div class="stat"><div class="n bad">' + (d.absentTodayCount === null || d.absentTodayCount === undefined ? '—' : d.absentTodayCount) + '</div><div class="t">غياب النهاردة</div></div>' +
+    '<div class="stat"><div class="n">' + (d.rateToday === null || d.rateToday === undefined ? '—' : d.rateToday + '%') + '</div><div class="t">نسبة الحضور النهاردة</div></div>' +
+    '<div class="stat"><div class="n">' + d.rateOverall + '%</div><div class="t">نسبة الحضور العامة</div></div>' +
+    '<div class="stat"><div class="n">' + totalAbsentDays + '</div><div class="t">إجمالي أيام الغياب</div></div>' +
+    '<div class="stat"><div class="n">' + (d.lateTotal || 0) + '</div><div class="t">تأخير الطابور في الفترة</div></div>' +
+    '<div class="stat"><div class="n">' + (d.lateAttendTotal || 0) + '</div><div class="t">حضر متأخر في حصة</div></div>';
   var a = document.getElementById('absentToday');
-  if (d.pending) a.innerHTML = '<div class="empty">لسه الحصة التانية مابدأتش (أو النهاردة مش يوم دراسة) — الغياب بيتحسب بعد بداية الحصة ٢.</div>';
-  else if (!d.absentToday.length) a.innerHTML = '<div class="empty">مفيش غياب النهاردة.</div>';
+  if (d.pending) a.innerHTML = '<div class="note">لسه الحصة التانية مابدأتش (أو النهاردة مش يوم دراسة) — الغياب بيتحسب بعد بداية الحصة ٢.</div>';
+  else if (!d.absentToday.length) a.innerHTML = '<div class="note">مفيش غياب النهاردة.</div>';
   else {
     var h = '<table><thead><tr><th>الكود</th><th>الاسم</th><th>الصف/المجموعة</th></tr></thead><tbody>';
     for (var i = 0; i < d.absentToday.length; i++) h += '<tr><td>' + esc(d.absentToday[i].code) + '</td><td>' + esc(d.absentToday[i].name) + '</td><td>' + esc(d.absentToday[i].group) + '</td></tr>';
     a.innerHTML = h + '</tbody></table>';
   }
   var lt = document.getElementById('lateToday');
-  if (d.pending) lt.innerHTML = '<div class="empty">لسه الحصة التانية مابدأتش (أو النهاردة مش يوم دراسة).</div>';
-  else if (!d.lateToday || !d.lateToday.length) lt.innerHTML = '<div class="empty">مفيش حد حضر متأخر في حصة النهاردة.</div>';
+  if (d.pending) lt.innerHTML = '<div class="note">لسه الحصة التانية مابدأتش (أو النهاردة مش يوم دراسة).</div>';
+  else if (!d.lateToday || !d.lateToday.length) lt.innerHTML = '<div class="note">مفيش حد حضر متأخر في حصة النهاردة.</div>';
   else {
     var lh = '<table><thead><tr><th>الكود</th><th>الاسم</th><th>الصف/المجموعة</th><th>الحالة</th></tr></thead><tbody>';
     for (var li = 0; li < d.lateToday.length; li++) {
       var ltIt = d.lateToday[li];
-      lh += '<tr><td>' + esc(ltIt.code) + '</td><td>' + esc(ltIt.name) + '</td><td>' + esc(ltIt.group) + '</td><td class="late">' + esc(ltIt.label) + '</td></tr>';
+      lh += '<tr><td>' + esc(ltIt.code) + '</td><td>' + esc(ltIt.name) + '</td><td>' + esc(ltIt.group) + '</td><td class="bad">' + esc(ltIt.label) + '</td></tr>';
     }
     lt.innerHTML = lh + '</tbody></table>';
   }
@@ -162,31 +308,21 @@ function render(d, s) {
       rh += '<tr><td>' + esc(it.time) + '</td><td>' + esc(it.name) + '</td><td>' + esc(it.method) + '</td><td class="' + (it.status === 'متأخر' ? 'bad' : 'good') + '">' + esc(it.status) + '</td></tr>';
     }
     r.innerHTML = rh + '</tbody></table>';
-  } else r.innerHTML = '<div class="empty">مفيش تسجيلات طابور النهاردة.</div>';
-  var p = '<table><thead><tr><th>الاسم</th><th>أيام الغياب</th><th>أيام الحضور</th><th>حضر متأخر (حصة)</th><th>نسبة الحضور</th><th></th></tr></thead><tbody>';
+  } else r.innerHTML = '<div class="note">مفيش تسجيلات طابور النهاردة.</div>';
+  var p = '<table><thead><tr><th>الاسم</th><th>غياب</th><th>حضور</th><th>تأخير (حصة)</th><th>النسبة</th></tr></thead><tbody>';
   for (var j = 0; j < d.perStudent.length; j++) {
     var st = d.perStudent[j];
-    var lateNote = '';
-    if (st.lateLabels && st.lateLabels.length) {
-      var lbits = [];
-      for (var lb = 0; lb < st.lateLabels.length; lb++) lbits.push(st.lateLabels[lb].label + ' (' + st.lateLabels[lb].date + ')');
-      lateNote = '<div class="sub" style="font-size:12.5px;margin:2px 0 0">' + esc(lbits.join(' · ')) + '</div>';
-    }
-    p += '<tr><td>' + esc(st.name) + lateNote + '</td><td class="bad">' + st.absentDays + '</td><td>' + st.presentDays + '</td><td>' + (st.lateDays || 0) + '</td><td>' + (st.rate === null ? '—' : st.rate + '%') + '</td><td><div class="bar"><i style="width:' + (st.rate === null ? 0 : st.rate) + '%"></i></div></td></tr>';
+    p += '<tr><td>' + esc(st.name) + '</td><td class="bad">' + st.absentDays + '</td><td>' + st.presentDays + '</td><td>' + (st.lateDays || 0) + '</td><td>' + (st.rate === null ? '—' : st.rate + '%') + '</td></tr>';
   }
   document.getElementById('perStudent').innerHTML = p + '</tbody></table>';
 }
-function todayStr() {
-  var d = new Date();
-  function p2(n) { return (n < 10 ? '0' : '') + n; }
-  return d.getFullYear() + '-' + p2(d.getMonth() + 1) + '-' + p2(d.getDate());
-}
-function load() {
+function loadDash() {
   document.getElementById('sub').textContent = 'بيحمّل…';
   var f = document.getElementById('fromDate').value || todayStr();
   var t = document.getElementById('toDate').value || todayStr();
   Promise.all([api('action=report&from=' + encodeURIComponent(f) + '&to=' + encodeURIComponent(t)), api('action=summary&kind=morning')]).then(function (r) {
     render(r[0], r[1] && r[1].ok ? r[1].summary : null);
+    SCHOOL = r[0].school || SCHOOL;
   }).catch(function () { document.getElementById('sub').textContent = 'تعذر تحميل التقرير — جرّب تحديث الصفحة.'; });
 }
 function csv() {
@@ -208,7 +344,7 @@ function csv() {
 }
 function xls() {
   if (!DATA) return;
-  var rows = [['الكود','الاسم','الصف/المجموعة','أيام الغياب','أيام الحضور','حضر متأخر (حصة)','تفاصيل الحضور المتأخر','نسبة الحضور','تواريخ الغياب']];
+  var rows = [['الكود', 'الاسم', 'الصف/المجموعة', 'أيام الغياب', 'أيام الحضور', 'حضر متأخر (حصة)', 'تفاصيل الحضور المتأخر', 'نسبة الحضور', 'تواريخ الغياب']];
   for (var i = 0; i < DATA.perStudent.length; i++) {
     var p = DATA.perStudent[i];
     var lb3 = [];
@@ -222,24 +358,362 @@ function xls() {
   XLSX.writeFile(wb, name);
 }
 document.getElementById('xls').addEventListener('click', xls);
-document.getElementById('applyRange').addEventListener('click', load);
+document.getElementById('applyRange').addEventListener('click', loadDash);
 document.getElementById('csv').addEventListener('click', csv);
 document.getElementById('pdf').addEventListener('click', function () { window.print(); });
+
+/* ---------- تقرير طالب ---------- */
+function fullReport() {
+  if (ALLREP) return Promise.resolve(ALLREP);
+  return api('action=report&from=2000-01-01&to=' + todayStr()).then(function (r) {
+    ALLREP = r;
+    if (r && r.school) SCHOOL = r.school;
+    return r;
+  });
+}
+function studentSearch(q) {
+  q = String(q || '').trim().toLowerCase();
+  var box = document.getElementById('stResults');
+  if (!q) { box.innerHTML = ''; return; }
+  var hits = [];
+  for (var i = 0; i < STUDENTS.length && hits.length < 12; i++) {
+    var s = STUDENTS[i];
+    var name = String(s.name || '').toLowerCase();
+    var code = String(s.code || '').toLowerCase();
+    if (name.indexOf(q) >= 0 || code.indexOf(q) === 0 || code.indexOf(q) >= 0) hits.push(s);
+  }
+  if (!hits.length) { box.innerHTML = '<div class="note">مفيش طالب بالاسم أو الكود ده.</div>'; return; }
+  var h = '';
+  for (var j = 0; j < hits.length; j++) {
+    h += '<button class="sr" data-code="' + esc(hits[j].code) + '"><b>' + esc(hits[j].name) + '</b><span class="cd">' + esc(hits[j].code) + ' · ' + esc(hits[j].group || '') + '</span></button>';
+  }
+  box.innerHTML = h;
+  var bs = box.querySelectorAll('button.sr');
+  for (var k = 0; k < bs.length; k++) {
+    bs[k].addEventListener('click', function () { openStudent(this.getAttribute('data-code')); });
+  }
+}
+function openStudent(code) {
+  var out = document.getElementById('stReport');
+  out.innerHTML = '<div class="note">بيجهّز التقرير…</div>';
+  fullReport().then(function (rep) {
+    var st = byCode(code);
+    var rec = repByCode(rep, code);
+    if (!st || !rec) { out.innerHTML = '<div class="note">مش لاقي بيانات الطالب ده.</div>'; return; }
+    var abs = rec.absentDates || [];
+    var late = rec.lateLabels || [];
+    var h = '<div class="rep-head">تقرير حضور طالب</div>' +
+      '<div class="rep-sub">الفترة: كل الأيام المسجلة حتى ' + esc(todayStr()) + ' · أيام الدراسة المحسوبة: ' + rec.days + '</div>' +
+      '<table class="kv">' +
+      '<tr><th>اسم الطالب</th><td>' + esc(st.name) + '</td></tr>' +
+      '<tr><th>الكود</th><td>' + esc(st.code) + '</td></tr>' +
+      '<tr><th>الصف / المجموعة</th><td>' + esc(st.group || '—') + '</td></tr>' +
+      '<tr><th>رقم ولي الأمر</th><td>' + (st.phone ? esc(st.phone) : '<span class="note">مش مسجل</span>') + '</td></tr>' +
+      '</table>' +
+      '<div class="stats2">' +
+      '<div class="stat"><div class="n">' + rec.days + '</div><div class="t">أيام الدراسة</div></div>' +
+      '<div class="stat"><div class="n good">' + rec.presentDays + '</div><div class="t">أيام الحضور</div></div>' +
+      '<div class="stat"><div class="n bad">' + rec.absentDays + '</div><div class="t">مرات الغياب</div></div>' +
+      '<div class="stat"><div class="n">' + (rec.lateDays || 0) + '</div><div class="t">مرات التأخير</div></div>' +
+      '<div class="stat"><div class="n">' + (rec.rate === null ? '—' : rec.rate + '%') + '</div><div class="t">نسبة الحضور</div></div>' +
+      '</div>';
+    h += '<h3 class="sec">تواريخ الغياب (' + abs.length + ')</h3>';
+    if (!abs.length) h += '<div class="note">مفيش غياب مسجل.</div>';
+    else {
+      h += '<table><thead><tr><th>#</th><th>تاريخ الغياب</th></tr></thead><tbody>';
+      for (var i = 0; i < abs.length; i++) h += '<tr><td>' + (i + 1) + '</td><td>' + esc(abs[i]) + '</td></tr>';
+      h += '</tbody></table>';
+    }
+    h += '<h3 class="sec">تواريخ التأخير (' + late.length + ')</h3>';
+    if (!late.length) h += '<div class="note">مفيش تأخير مسجل.</div>';
+    else {
+      h += '<table><thead><tr><th>#</th><th>التاريخ</th><th>الحالة</th></tr></thead><tbody>';
+      for (var j = 0; j < late.length; j++) h += '<tr><td>' + (j + 1) + '</td><td>' + esc(late[j].date) + '</td><td>' + esc(late[j].label) + '</td></tr>';
+      h += '</tbody></table>';
+    }
+    h += '<h3 class="sec">ملاحظات</h3>' +
+      '<div class="notebox" id="noteView">' + (noteOf(st.code) ? esc(noteOf(st.code)) : '') + '</div>' +
+      '<div class="noprint" style="margin-top:10px"><textarea id="noteBox" placeholder="اكتب ملاحظة على الطالب (هتظهر في التقرير المطبوع وتتحفظ على الشيت)">' + esc(noteOf(st.code)) + '</textarea>' +
+      '<div style="display:flex;gap:8px;margin-top:8px;flex-wrap:wrap"><button id="noteSave">حفظ الملاحظة</button><button id="stPrint" class="gray">طباعة / PDF</button></div>' +
+      '<div class="note" id="noteMsg" style="margin-top:8px"></div></div>';
+    out.innerHTML = h;
+    document.getElementById('noteBox').value = noteOf(st.code);
+    document.getElementById('noteSave').addEventListener('click', function () { saveNote(st.code, document.getElementById('noteBox').value); });
+    document.getElementById('stPrint').addEventListener('click', function () { window.print(); });
+    out.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }).catch(function () { out.innerHTML = '<div class="note err">تعذر تحميل بيانات الطالب — جرّب تاني.</div>'; });
+}
+function saveNote(code, text) {
+  var m = document.getElementById('noteMsg');
+  m.textContent = 'بيحفظ…'; m.className = 'note';
+  apiPost({ action: 'savenote', code: code, note: text }).then(function () {
+    setTimeout(function () {
+      api('action=notes').then(function (r) {
+        if (r && r.ok) {
+          NOTES = r.notes || {};
+          var v = document.getElementById('noteView'); if (v) v.textContent = noteOf(code);
+          m.textContent = 'الملاحظة اتحفظت.'; m.className = 'note good';
+        } else { m.textContent = 'اتبعثت لكن مش قادر أتأكد — افتح الصفحة تاني.'; m.className = 'note'; }
+      }).catch(function () { m.textContent = 'اتبعثت لكن مش قادر أتأكد.'; m.className = 'note'; });
+    }, 1500);
+  }).catch(function () { m.textContent = 'تعذر الحفظ — جرّب تاني.'; m.className = 'note err'; });
+}
+document.getElementById('stSearch').addEventListener('input', function () { studentSearch(this.value); });
+
+/* ---------- تقرير فصل ---------- */
+function classReport(rep, cls, date) {
+  var list = [];
+  for (var i = 0; i < STUDENTS.length; i++) { if (String(STUDENTS[i].group || '') === String(cls)) list.push(STUDENTS[i]); }
+  var present = [], absent = [], late = [], nodata = [];
+  var rows = '';
+  for (var j = 0; j < list.length; j++) {
+    var st = list[j];
+    var rec = repByCode(rep, st.code);
+    var status = 'مش مسجل', cls2 = 'note';
+    if (rec && rec.days > 0) {
+      if (rec.lateDays > 0) { status = 'متأخر'; cls2 = 'bad'; late.push({ name: st.name, code: st.code, label: (rec.lateLabels[0] || {}).label || 'متأخر' }); }
+      else if (rec.absentDays > 0) { status = 'غايب'; cls2 = 'bad'; absent.push(st); }
+      else { status = 'حاضر'; cls2 = 'good'; present.push(st); }
+    } else { nodata.push(st); }
+    rows += '<tr><td>' + esc(st.code) + '</td><td>' + esc(st.name) + '</td><td class="' + cls2 + '">' + esc(status) + '</td></tr>';
+  }
+  var total = list.length;
+  var rate = total ? Math.round((present.length + late.length) * 100 / total) : 0;
+  var h = '<div class="rep-head">تقرير حضور فصل</div>' +
+    '<div class="rep-sub">' + esc(cls) + ' · تاريخ ' + esc(date) + ' · ' + total + ' طالب</div>' +
+    '<div class="stats2">' +
+    '<div class="stat"><div class="n">' + total + '</div><div class="t">إجمالي الفصل</div></div>' +
+    '<div class="stat"><div class="n good">' + (present.length + late.length) + '</div><div class="t">عدد الحضور</div></div>' +
+    '<div class="stat"><div class="n bad">' + absent.length + '</div><div class="t">عدد الغياب</div></div>' +
+    '<div class="stat"><div class="n">' + late.length + '</div><div class="t">عدد التأخير</div></div>' +
+    '<div class="stat"><div class="n">' + rate + '%</div><div class="t">نسبة الحضور</div></div>' +
+    '</div>';
+  h += '<h3 class="sec">أسماء الغياب (' + absent.length + ')</h3>';
+  if (!absent.length) h += '<div class="note">مفيش غياب في الفصل ده.</div>';
+  else {
+    h += '<table><thead><tr><th>#</th><th>الكود</th><th>الاسم</th></tr></thead><tbody>';
+    for (var a = 0; a < absent.length; a++) h += '<tr><td>' + (a + 1) + '</td><td>' + esc(absent[a].code) + '</td><td>' + esc(absent[a].name) + '</td></tr>';
+    h += '</tbody></table>';
+  }
+  h += '<h3 class="sec">أسماء التأخير (' + late.length + ')</h3>';
+  if (!late.length) h += '<div class="note">مفيش تأخير في الفصل ده.</div>';
+  else {
+    h += '<table><thead><tr><th>#</th><th>الكود</th><th>الاسم</th><th>الحالة</th></tr></thead><tbody>';
+    for (var b = 0; b < late.length; b++) h += '<tr><td>' + (b + 1) + '</td><td>' + esc(late[b].code) + '</td><td>' + esc(late[b].name) + '</td><td>' + esc(late[b].label) + '</td></tr>';
+    h += '</tbody></table>';
+  }
+  h += '<h3 class="sec">كل طلاب الفصل</h3><table><thead><tr><th>الكود</th><th>الاسم</th><th>الحالة</th></tr></thead><tbody>' + rows + '</tbody></table>';
+  if (nodata.length) h += '<div class="note" style="margin-top:8px">' + nodata.length + ' طالب لسه مالهمش تسجيل في اليوم ده.</div>';
+  return h;
+}
+function loadClass() {
+  var cls = document.getElementById('clsSel').value;
+  var date = document.getElementById('clsDate').value || todayStr();
+  var out = document.getElementById('clsOut');
+  if (!cls) { out.innerHTML = '<div class="note">مفيش فصول — ارفع أسماء الطلاب من الإعدادات الأول.</div>'; return; }
+  out.innerHTML = '<div class="note">بيحمّل…</div>';
+  api('action=report&from=' + encodeURIComponent(date) + '&to=' + encodeURIComponent(date)).then(function (rep) {
+    if (!rep || !rep.ok) { out.innerHTML = '<div class="note err">تعذر تحميل البيانات.</div>'; return; }
+    var note = '';
+    if (rep.daysCounted === 0) note = '<div class="note" style="margin-bottom:10px">مفيش بيانات حضور محسوبة في اليوم ده' + (date === todayStr() && rep.pending ? ' (الغياب بيتحسب بعد بداية الحصة ٢)' : ' (يمكن مش يوم دراسة)') + '.</div>';
+    out.innerHTML = note + classReport(rep, cls, date) +
+      '<div class="noprint" style="margin-top:10px"><button id="clsPrint" class="gray">طباعة / PDF</button></div>';
+    document.getElementById('clsPrint').addEventListener('click', function () { window.print(); });
+  }).catch(function () { out.innerHTML = '<div class="note err">تعذر الاتصال بالسيرفر.</div>'; });
+}
+document.getElementById('clsGo').addEventListener('click', loadClass);
+document.getElementById('clsSel').addEventListener('change', loadClass);
+
+/* ---------- تقرير إجمالي ---------- */
+function totalReport(rep, date) {
+  var gs = groups();
+  var rows = '', tTotal = 0, tPresent = 0, tAbsent = 0, tLate = 0;
+  for (var i = 0; i < gs.length; i++) {
+    var cls = gs[i], total = 0, present = 0, absent = 0, late = 0;
+    for (var j = 0; j < STUDENTS.length; j++) {
+      if (String(STUDENTS[j].group || '') !== cls) continue;
+      total++;
+      var rec = repByCode(rep, STUDENTS[j].code);
+      if (!rec || !(rec.days > 0)) continue;
+      if (rec.lateDays > 0) late++;
+      else if (rec.absentDays > 0) absent++;
+      else present++;
+    }
+    tTotal += total; tPresent += present + late; tAbsent += absent; tLate += late;
+    var rate = total ? Math.round((present + late) * 100 / total) : 0;
+    rows += '<tr><td>' + esc(cls) + '</td><td>' + total + '</td><td class="good">' + (present + late) + '</td><td class="bad">' + absent + '</td><td>' + late + '</td><td>' + rate + '%</td></tr>';
+  }
+  var rateAll = tTotal ? Math.round(tPresent * 100 / tTotal) : 0;
+  var h = '<div class="rep-head">تقرير إجمالي للمدرسة</div>' +
+    '<div class="rep-sub">تاريخ ' + esc(date) + ' · ' + gs.length + ' فصل</div>' +
+    '<div class="stats2">' +
+    '<div class="stat"><div class="n">' + tTotal + '</div><div class="t">عدد طلاب المدرسة</div></div>' +
+    '<div class="stat"><div class="n good">' + tPresent + '</div><div class="t">عدد الحضور</div></div>' +
+    '<div class="stat"><div class="n bad">' + tAbsent + '</div><div class="t">عدد الغياب</div></div>' +
+    '<div class="stat"><div class="n">' + tLate + '</div><div class="t">عدد المتأخرين</div></div>' +
+    '<div class="stat"><div class="n">' + rateAll + '%</div><div class="t">نسبة الحضور</div></div>' +
+    '</div>' +
+    '<h3 class="sec">التفصيل حسب الفصل</h3>' +
+    '<table><thead><tr><th>الفصل</th><th>العدد</th><th>حاضر</th><th>غايب</th><th>متأخر</th><th>النسبة</th></tr></thead><tbody>' + rows +
+    '<tr><th>الإجمالي</th><th>' + tTotal + '</th><th>' + tPresent + '</th><th>' + tAbsent + '</th><th>' + tLate + '</th><th>' + rateAll + '%</th></tr>' +
+    '</tbody></table>';
+  return h;
+}
+function loadTotal() {
+  var date = document.getElementById('totDate').value || todayStr();
+  var out = document.getElementById('totOut');
+  out.innerHTML = '<div class="note">بيحمّل…</div>';
+  api('action=report&from=' + encodeURIComponent(date) + '&to=' + encodeURIComponent(date)).then(function (rep) {
+    if (!rep || !rep.ok) { out.innerHTML = '<div class="note err">تعذر تحميل البيانات.</div>'; return; }
+    var note = '';
+    if (rep.daysCounted === 0) note = '<div class="note" style="margin-bottom:10px">مفيش بيانات حضور محسوبة في اليوم ده' + (date === todayStr() && rep.pending ? ' (الغياب بيتحسب بعد بداية الحصة ٢)' : ' (يمكن مش يوم دراسة)') + '.</div>';
+    out.innerHTML = note + totalReport(rep, date) +
+      '<div class="noprint" style="margin-top:10px"><button id="totPrint" class="gray">طباعة / PDF</button></div>';
+    document.getElementById('totPrint').addEventListener('click', function () { window.print(); });
+  }).catch(function () { out.innerHTML = '<div class="note err">تعذر الاتصال بالسيرفر.</div>'; });
+}
+document.getElementById('totGo').addEventListener('click', loadTotal);
+
+/* ---------- واتساب ---------- */
+function waListSource() {
+  var cls = document.getElementById('waCls').value;
+  var q = String(document.getElementById('waSearch').value || '').trim().toLowerCase();
+  var out = [];
+  for (var i = 0; i < STUDENTS.length; i++) {
+    var s = STUDENTS[i];
+    if (cls && String(s.group || '') !== cls) continue;
+    if (q) {
+      var nm = String(s.name || '').toLowerCase(), cd = String(s.code || '').toLowerCase();
+      if (nm.indexOf(q) < 0 && cd.indexOf(q) < 0) continue;
+    }
+    out.push(s);
+  }
+  return out;
+}
+function renderWaList() {
+  var list = waListSource();
+  var box = document.getElementById('waList');
+  if (!STUDENTS.length) { box.innerHTML = '<div class="note" style="padding:10px">مفيش طلاب — ارفع الأسماء من الإعدادات.</div>'; return; }
+  var h = '';
+  for (var i = 0; i < list.length; i++) {
+    var ph = waPhone(list[i].phone);
+    h += '<label class="wast"><input type="checkbox" class="wachk" value="' + esc(list[i].code) + '">' +
+      '<span>' + esc(list[i].name) + '</span>' +
+      '<span class="ph' + (ph ? '' : ' no') + '">' + (ph ? esc(list[i].phone) : 'مفيش رقم') + '</span></label>';
+  }
+  box.innerHTML = h || '<div class="note" style="padding:10px">مفيش نتايج للفلتر ده.</div>';
+  var noPhone = 0;
+  for (var j = 0; j < list.length; j++) { if (!waPhone(list[j].phone)) noPhone++; }
+  document.getElementById('waCnt').textContent = list.length + ' طالب في القايمة' + (noPhone ? ' · ' + noPhone + ' منهم مالهمش رقم ولي أمر' : '');
+}
+document.getElementById('waCls').addEventListener('change', renderWaList);
+document.getElementById('waSearch').addEventListener('input', renderWaList);
+document.getElementById('waAll').addEventListener('click', function () {
+  var c = document.querySelectorAll('#waList input.wachk');
+  for (var i = 0; i < c.length; i++) c[i].checked = true;
+});
+document.getElementById('waNone').addEventListener('click', function () {
+  var c = document.querySelectorAll('#waList input.wachk');
+  for (var i = 0; i < c.length; i++) c[i].checked = false;
+});
+function waMessage(st, rec) {
+  var school = (SCHOOL && SCHOOL.schoolName) ? SCHOOL.schoolName : 'المدرسة';
+  var lines = [];
+  lines.push('تقرير حضور الطالب — ' + school);
+  lines.push('الاسم: ' + st.name);
+  lines.push('الكود: ' + st.code);
+  if (st.group) lines.push('الصف/المجموعة: ' + st.group);
+  lines.push('الفترة: كل الأيام المسجلة حتى ' + todayStr());
+  lines.push('أيام الدراسة: ' + rec.days);
+  lines.push('أيام الحضور: ' + rec.presentDays);
+  lines.push('مرات الغياب: ' + rec.absentDays + (rec.absentDates && rec.absentDates.length ? ' (' + rec.absentDates.join('، ') + ')' : ''));
+  var lates = [];
+  for (var i = 0; i < (rec.lateLabels || []).length; i++) lates.push(rec.lateLabels[i].date + ' — ' + rec.lateLabels[i].label);
+  lines.push('مرات التأخير: ' + (rec.lateDays || 0) + (lates.length ? ' (' + lates.join('، ') + ')' : ''));
+  lines.push('نسبة الحضور: ' + (rec.rate === null ? '—' : rec.rate + '%'));
+  return lines.join('\n');
+}
+document.getElementById('waBuild').addEventListener('click', function () {
+  var out = document.getElementById('waOut');
+  var codes = [];
+  var c = document.querySelectorAll('#waList input.wachk');
+  for (var i = 0; i < c.length; i++) { if (c[i].checked) codes.push(c[i].value); }
+  if (!codes.length) { out.innerHTML = '<div class="note">اختار طالب واحد على الأقل.</div>'; return; }
+  out.innerHTML = '<div class="note">بيجهّز ' + codes.length + ' رسالة…</div>';
+  fullReport().then(function (rep) {
+    var h = '<div class="cnt">' + codes.length + ' رسالة جاهزة — افتح كل واحد لوحده من موبايلك (المتصفح بيمنع فتح كذا تاب ورا بعض).</div>';
+    var missing = 0;
+    for (var j = 0; j < codes.length; j++) {
+      var st = byCode(codes[j]);
+      var rec = repByCode(rep, codes[j]);
+      if (!st || !rec) continue;
+      var ph = waPhone(st.phone);
+      var msg = waMessage(st, rec);
+      h += '<div class="wacard">' +
+        '<div class="nm">' + (j + 1) + '. ' + esc(st.name) + ' <span class="cd" style="color:#5b7183;font-size:13px">' + esc(st.code) + '</span></div>' +
+        '<div class="ph">' + (ph ? esc(st.phone) : '<span class="bad">مفيش رقم ولي أمر مسجل لهذا الطالب — ضيفه من الإعدادات (رفع الأسماء)</span>') + '</div>';
+      if (ph) {
+        h += '<div class="row"><a class="btn" href="https://wa.me/' + ph + '?text=' + encodeURIComponent(msg) + '" target="_blank" rel="noopener">افتح واتساب</a>' +
+          '<button class="gray" data-copy="' + esc(msg) + '">انسخ الرسالة</button></div>';
+      } else { missing++; }
+      h += '<div class="wa-msg">' + esc(msg) + '</div></div>';
+    }
+    if (missing) h += '<div class="note" style="margin-top:8px">' + missing + ' طالب مالهمش رقم ولي أمر، فمفيش لهم لينك واتساب.</div>';
+    out.innerHTML = h;
+    var cps = out.querySelectorAll('button[data-copy]');
+    for (var k = 0; k < cps.length; k++) {
+      cps[k].addEventListener('click', function () {
+        var t = this.getAttribute('data-copy');
+        var b = this;
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(t).then(function () { b.textContent = 'اتنسخت'; }, function () { b.textContent = 'مش قادر أنسخ'; });
+        } else { b.textContent = 'مش قادر أنسخ'; }
+      });
+    }
+  }).catch(function () { out.innerHTML = '<div class="note err">تعذر تجهيز الرسايل — جرّب تاني.</div>'; });
+});
+
+/* ---------- التهيئة ---------- */
 (function () {
   var t = todayStr();
-  if (!document.getElementById('fromDate').value) document.getElementById('fromDate').value = t;
-  if (!document.getElementById('toDate').value) document.getElementById('toDate').value = t;
+  document.getElementById('fromDate').value = t;
+  document.getElementById('toDate').value = t;
+  document.getElementById('clsDate').value = t;
+  document.getElementById('totDate').value = t;
 })();
-load();
-</script>
-<div class="print-foot" id="printFoot">
-  <div class="sig"><div class="line" id="sigT"></div><div>توقيع المعلم: <span id="footTeacher"></span></div></div>
-  <div class="sig"><div class="line" id="sigP"></div><div>مدير المدرسة: <span id="footPrincipal"></span></div></div>
-</div>
-<script>
+function fillSchool(s) {
+  if (!s) return;
+  document.getElementById('sbGov').textContent = s.governorate || '';
+  document.getElementById('sbAdmin').textContent = s.educationAdmin || '';
+  document.getElementById('sbSchool').textContent = s.schoolName || 'نظام حضور الطلاب';
+  document.getElementById('sbDesc').textContent = s.description || '';
+}
 (function () {
-  var API = 'https://script.google.com/macros/s/AKfycbyxqfZjVnr-sPwZ8iaRYyWr8YybWWs7aVLSGSv-bx3tlPVW1gu4R55v8OKDP8IcKHsVNQ/exec';
-  var tries = 0;
+  api('action=getsettings').then(function (s) {
+    if (s && s.ok) { fillSchool(s.school || s); SCHOOL = s.school || s; }
+  }).catch(function () {});
+})();
+(function () {
+  api('action=students').then(function (r) {
+    if (!r || !r.ok) return;
+    STUDENTS = r.students || [];
+    var gs = groups();
+    var opts = '<option value="">كل الفصول</option>';
+    for (var i = 0; i < gs.length; i++) opts += '<option value="' + esc(gs[i]) + '">' + esc(gs[i]) + '</option>';
+    document.getElementById('waCls').innerHTML = opts;
+    var opts2 = '';
+    for (var j = 0; j < gs.length; j++) opts2 += '<option value="' + esc(gs[j]) + '">' + esc(gs[j]) + '</option>';
+    document.getElementById('clsSel').innerHTML = opts2;
+    renderWaList();
+    if (gs.length) loadClass();
+  }).catch(function () {});
+})();
+(function () {
+  api('action=notes').then(function (r) { if (r && r.ok) NOTES = r.notes || {}; }).catch(function () {});
+})();
+loadDash();
+(function () {
+  var API = API_URL, tries = 0;
   function fill(sc) {
     var t = document.getElementById('footTeacher'); if (t) t.textContent = sc.teacherName || '';
     var p = document.getElementById('footPrincipal'); if (p) p.textContent = sc.principalName || '';
