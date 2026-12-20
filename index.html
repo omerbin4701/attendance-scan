@@ -1,780 +1,155 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
-<title>مسح حضور الطلاب</title>
-<style>
-*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-body{margin:0;font-family:'Segoe UI',Tahoma,Arial,sans-serif;background:#0b1220;color:#e6edf7}
-.app{max-width:640px;margin:0 auto;padding:14px 14px 30px}
-header{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:10px;flex-wrap:wrap}
-.ttl{font-size:18px;font-weight:700}
-.stats{font-size:13px;color:#9fb3c8;background:#16233a;padding:6px 10px;border-radius:20px}
-.kind{display:flex;gap:8px;margin-bottom:10px}
-.kind button{flex:1;padding:14px 6px;border:2px solid #24344f;background:#16233a;color:#cfe0f2;border-radius:14px;font-size:17px;font-weight:600;cursor:pointer}
-.kind button.on{background:#0e7490;border-color:#0e7490;color:#fff}
-.lessons{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px}
-.lessons button{flex:1;min-width:44px;padding:10px 0;border:1px solid #24344f;background:#16233a;color:#cfe0f2;border-radius:10px;font-size:15px;cursor:pointer}
-.lessons button.on{background:#1d4ed8;border-color:#1d4ed8;color:#fff;font-weight:700}
-.banner{border-radius:16px;padding:16px;text-align:center;margin-bottom:14px;background:#16233a;transition:background .15s}
-.banner .big{font-size:20px;font-weight:700}
-.banner .nm{font-size:26px;font-weight:800;margin:6px 0 2px}
-.banner .sub{font-size:14px;opacity:.85;line-height:1.6}
-.banner.idle{color:#9fb3c8}
-.banner.ok{background:#0f5132;color:#eafff2}
-.banner.warn{background:#7a4a00;color:#fff6e5}
-.banner.dup{background:#7a4a00;color:#fff6e5}
-.banner.bad{background:#7f1d1d;color:#ffecec}
-.tabs{display:flex;gap:8px;margin-bottom:12px}
-.tabs button{flex:1;padding:12px 6px;border:1px solid #24344f;background:#16233a;color:#cfe0f2;border-radius:12px;font-size:15px;cursor:pointer}
-.tabs button.on{background:#1d4ed8;border-color:#1d4ed8;color:#fff;font-weight:700}
-.status{display:flex;gap:8px;margin-bottom:12px}
-.status button{flex:1;padding:11px 6px;border:1px solid #24344f;background:#16233a;color:#cfe0f2;border-radius:12px;font-size:15px;cursor:pointer}
-.status button.on{background:#0f5132;border-color:#0f5132;color:#fff;font-weight:700}
-.panel{display:none;margin-bottom:12px}
-.camwrap{position:relative;width:100%;border-radius:14px;overflow:hidden;background:#000}
-#video{width:100%;display:block;border-radius:14px;background:#000;aspect-ratio:4/3;object-fit:contain}
-.camframe{display:none;position:absolute;left:50%;top:50%;width:70%;height:70%;transform:translate(-50%,-50%);border:3px solid #22c55e;border-radius:14px;pointer-events:none;box-shadow:0 0 0 2000px rgba(0,0,0,.28)}
-.camwrap.on .camframe{display:block}
-.camhint{display:none;position:absolute;left:0;right:0;bottom:10px;text-align:center;color:#fff;font-size:14px;font-weight:700;text-shadow:0 1px 4px #000;pointer-events:none}
-.camwrap.on .camhint{display:block}
-.camstat{margin-top:8px;font-size:12px;color:#64748b;line-height:1.5}
-.camstat b{color:#1d4ed8}
-#camBtn{margin-top:8px;width:100%;padding:12px;border:0;border-radius:12px;background:#1d4ed8;color:#fff;font-size:16px;cursor:pointer}
-.note{font-size:13px;color:#9fb3c8;margin-top:8px;text-align:center}
-.note.err{color:#ffe0e0;background:#7f1d1d;border-radius:12px;padding:10px;font-size:14px;line-height:1.6}
-.entry{display:flex;gap:8px}
-#code{flex:1;padding:16px;font-size:20px;border-radius:14px;border:2px solid #24344f;background:#0f1a2e;color:#fff;letter-spacing:1px;text-align:center}
-#code:focus{outline:none;border-color:#1d4ed8}
-.entry button{padding:0 20px;border:0;border-radius:14px;background:#16a34a;color:#fff;font-size:17px;font-weight:700;cursor:pointer}
-#closeBtn{margin-top:12px;width:100%;padding:13px;border:1px dashed #475569;background:#111c2e;color:#cfe0f2;border-radius:12px;font-size:15px;cursor:pointer}
-.recent{margin-top:22px}
-.recent h2{font-size:15px;color:#9fb3c8;font-weight:600;margin:0 0 8px}
-.recent ul{list-style:none;padding:0;margin:0}
-.recent li{background:#16233a;border-radius:12px;padding:10px 12px;margin-bottom:6px;font-size:15px;display:flex;gap:10px;align-items:center}
-.recent li .t{font-family:'Courier New',monospace;color:#8fb6ff;font-size:13px}
-.recent li .s{font-size:12px;padding:2px 8px;border-radius:8px;background:#0f5132;color:#d7ffe8}
-.recent li .s.late{background:#7a4a00;color:#fff0d6}
-.recent li .s.absent{background:#7f1d1d;color:#ffe0e0}
-.recent li .m{color:#9fb3c8;font-size:12px;margin-inline-start:auto}
-.recent li.empty{color:#64748b;justify-content:center}
-.flash-ok{animation:fok .8s ease}
-.flash-dup{animation:fdup .8s ease}
-.flash-bad{animation:fbad .8s ease}
-@keyframes fok{0%{background:#0f5132}100%{background:#0b1220}}
-@keyframes fdup{0%{background:#7a4a00}100%{background:#0b1220}}
-@keyframes fbad{0%{background:#7f1d1d}100%{background:#0b1220}}
-.navlinks{display:flex;gap:8px;margin:0 0 12px}
-.navlinks a{flex:1;text-align:center;text-decoration:none;background:#1d4ed8;color:#fff;padding:11px;border-radius:12px;font-size:15px;font-weight:700}
-</style>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>نظام حضور الطلاب — الرئيسية</title>
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="./app.css">
+<style>
+.hometop{margin-bottom:14px}
+.stats4{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;margin:0 0 16px}
+.stat{background:#fff;border:1px solid var(--line);border-radius:16px;padding:12px 14px;box-shadow:var(--shadow)}
+.stat .n{font-size:26px;font-weight:800;color:var(--navy);font-variant-numeric:tabular-nums;line-height:1.3}
+.stat .t{font-size:12.5px;color:var(--muted)}
+.startbtn{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;min-height:58px;border-radius:16px;background:var(--teal);color:#fff;font-weight:800;font-size:18px;text-decoration:none;box-shadow:0 8px 22px rgba(15,143,143,.28);margin:0 0 18px}
+.startbtn svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+h2.secttl{font-size:16px;color:var(--navy);margin:6px 0 10px;font-weight:800}
+.grid2{display:grid;grid-template-columns:repeat(2,1fr);gap:12px}
+.tile{background:#fff;border:1px solid var(--line);border-radius:16px;padding:16px 12px;box-shadow:var(--shadow);text-decoration:none;color:var(--navy);display:flex;flex-direction:column;align-items:center;gap:8px;text-align:center;min-height:112px;justify-content:center}
+.tile svg{width:30px;height:30px;fill:none;stroke:var(--teal);stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.tile .lb{font-size:15px;font-weight:800;line-height:1.3}
+.tile .ds{font-size:12px;color:var(--muted);font-weight:600}
+.tile:active{transform:translateY(1px)}
+.schoolcard{background:#fff;border:1px solid var(--line);border-radius:16px;padding:14px;box-shadow:var(--shadow);margin:0 0 16px}
+.schoolcard .row{display:flex;justify-content:space-between;gap:10px;padding:7px 0;border-bottom:1px dashed var(--line);font-size:14px}
+.schoolcard .row:last-child{border-bottom:0}
+.schoolcard .k{color:var(--muted);font-weight:600}
+.schoolcard .v{color:var(--ink);font-weight:700;text-align:left}
+@media(min-width:520px){.grid2{grid-template-columns:repeat(3,1fr)}.stats4{grid-template-columns:repeat(4,1fr)}}
+@media print{.tile,.startbtn{display:none!important}}
+</style>
 <script src="./auth.js"></script>
-<script src="./offline.js"></script>
+<script src="./nav.js"></script>
 </head>
 <body>
-<div class="schoolbar" id="schoolBar">
-  <div class="sb-line" id="sbGov"></div>
-  <div class="sb-line" id="sbAdmin"></div>
-  <div class="sb-school" id="sbSchool">نظام حضور الطلاب</div>
-  <div class="sb-desc" id="sbDesc"></div>
-  <span class="sb-gold"></span>
-</div>
-<script>
-(function () {
-  var API = 'https://script.google.com/macros/s/AKfycbyxqfZjVnr-sPwZ8iaRYyWr8YybWWs7aVLSGSv-bx3tlPVW1gu4R55v8OKDP8IcKHsVNQ/exec';
-  var tries = 0;
-  function fill(s) {
-    if (!s) return;
-    document.getElementById('sbGov').textContent = s.governorate || '';
-    document.getElementById('sbAdmin').textContent = s.educationAdmin || '';
-    document.getElementById('sbSchool').textContent = s.schoolName || 'نظام حضور الطلاب';
-    document.getElementById('sbDesc').textContent = s.description || '';
-  }
-  function load() {
-    tries++;
-    var cb = '__hdr' + Math.floor(Math.random() * 1e9);
-    var sc = document.createElement('script');
-    var done = false;
-    var t = setTimeout(function () { if (!done) { done = true; retry(); } }, 8000);
-    window[cb] = function (r) {
-      if (done) return;
-      done = true; clearTimeout(t);
-      if (r && r.ok && r.schoolName) { fill(r); return; }
-      retry();
-    };
-    sc.onerror = function () { if (!done) { done = true; clearTimeout(t); retry(); } };
-    sc.src = API + '?action=getsettings&_=' + Date.now() + (window.attStaff ? attStaff.qs() : '') + '&callback=' + cb;
-    document.body.appendChild(sc);
-  }
-  function retry() { if (tries < 4) setTimeout(load, 900 * tries); }
-  load();
-})();
-</script>
-
 <div class="app">
-  <header>
-    <div class="ttl">مسح حضور الطلاب</div>
-    <div class="stats" id="today">…</div>
-  </header>
-
-  <div class="kind">
-    <button data-k="morning" class="on">صباحي</button>
-    <a href="./class.html" style="flex:1;min-height:48px;display:flex;align-items:center;justify-content:center;border:1.5px solid var(--navy);border-radius:14px;background:#fff;color:var(--navy);font-weight:700;text-decoration:none">حضور الحصص</a>
-  </div>
-  <div class="lessons" id="lessons" style="display:none"></div>
-
-  <div class="banner idle" id="banner">
-    <div class="big">جاهز</div>
-    <div class="sub">امسح الكارت أو اكتب الكود ثم Enter</div>
+  <div class="schoolbar" id="schoolBar">
+    <div class="sb-line" id="sbGov"></div>
+    <div class="sb-line" id="sbAdmin"></div>
+    <div class="sb-school" id="sbSchool">نظام حضور الطلاب</div>
+    <div class="sb-desc" id="sbDesc"></div>
+    <span class="sb-gold"></span>
   </div>
 
-  <div class="navlinks">
-    <a href="./settings.html"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.9l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.9-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.9.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.9 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1A1.7 1.7 0 0 0 4.6 9a1.7 1.7 0 0 0-.3-1.9l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.9.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.9-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.9V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg><span>الإعدادات</span></a>
-    <a href="./reports.html"><svg viewBox="0 0 24 24"><path d="M3 3v18h18"/><path d="M7 15l4-4 3 3 5-6"/></svg><span>التقارير</span></a>
-    <a href="./class.html"><svg viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="2"/><path d="M8 9h8M8 13h8M8 17h5"/></svg><span>حضور الحصص</span></a>
+  <h1 style="margin:0 0 4px">الصفحة الرئيسية</h1>
+  <div class="note" id="sub" style="margin:0 0 14px">بيحمّل بيانات المدرسة…</div>
+
+  <div class="stats4" id="stats">
+    <div class="stat"><div class="n" id="nStudents">—</div><div class="t">عدد الطلاب</div></div>
+    <div class="stat"><div class="n good" id="nPresent">—</div><div class="t">حضور النهاردة</div></div>
+    <div class="stat"><div class="n bad" id="nAbsent">—</div><div class="t">غياب النهاردة</div></div>
+    <div class="stat"><div class="n" id="nLate">—</div><div class="t">متأخرين النهاردة</div></div>
   </div>
 
-  <div class="tabs">
-    <button data-m="scanner" class="on">هاند سكنر</button>
-    <button data-m="manual">يدوي</button>
-    <button data-m="camera">كاميرا</button>
+  <a class="startbtn" href="./scan.html">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8V6a2 2 0 0 1 2-2h2M20 8V6a2 2 0 0 0-2-2h-2M4 16v2a2 2 0 0 0 2 2h2M20 16v2a2 2 0 0 1-2 2h-2M7 12h10"/></svg>
+    ابدأ المسح
+  </a>
+
+  <h2 class="secttl">الصفحات</h2>
+  <div class="grid2">
+    <a class="tile" href="./scan.html">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8V6a2 2 0 0 1 2-2h2M20 8V6a2 2 0 0 0-2-2h-2M4 16v2a2 2 0 0 0 2 2h2M20 16v2a2 2 0 0 1-2 2h-2M7 12h10"/></svg>
+      <span class="lb">صفحة المسح</span>
+      <span class="ds">كاميرا · هاند سكنر · يدوي</span>
+    </a>
+    <a class="tile" href="./class.html">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6h11M9 12h11M9 18h11M4.5 6h.01M4.5 12h.01M4.5 18h.01"/></svg>
+      <span class="lb">حضور الحصة</span>
+      <span class="ds">سجل الفصل لكل حصة</span>
+    </a>
+    <a class="tile" href="./reports.html">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20V11M10 20V5M16 20v-6M2 20h20"/></svg>
+      <span class="lb">التقارير</span>
+      <span class="ds">طالب · فصل · إجمالي · واتساب</span>
+    </a>
+    <a class="tile" href="./settings.html">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM19.4 15a7.9 7.9 0 0 0 .1-1 7.9 7.9 0 0 0-.1-1l2-1.6-2-3.4-2.4 1a8 8 0 0 0-1.7-1L15 4H9l-.3 2.6a8 8 0 0 0-1.7 1l-2.4-1-2 3.4L4.6 12a7.9 7.9 0 0 0 0 2l-2 1.6 2 3.4 2.4-1a8 8 0 0 0 1.7 1L9 20h6l.3-2.6a8 8 0 0 0 1.7-1l2.4 1 2-3.4z"/></svg>
+      <span class="lb">الإعدادات</span>
+      <span class="ds">أسماء · إضافة طالب · توقيت</span>
+    </a>
+    <a class="tile" href="./cards.html">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18v12H3zM3 10h18M7 15h3"/></svg>
+      <span class="lb">كروت الطلاب</span>
+      <span class="ds">باركود للطباعة</span>
+    </a>
+    <a class="tile" href="./diag.html">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h4l2-2h6l2 2h4v12H3zM12 15.5a3.2 3.2 0 1 0 0-6.4 3.2 3.2 0 0 0 0 6.4z"/></svg>
+      <span class="lb">تشخيص الكاميرا</span>
+      <span class="ds">اختبار القراءة</span>
+    </a>
   </div>
 
-  <div class="status" id="statusRow" style="display:none">
-    <button data-s="" class="on">تلقائي</button>
-    <button data-s="present">حاضر</button>
-    <button data-s="late">متأخر</button>
-    <button data-s="absent">غايب</button>
+  <h2 class="secttl" style="margin-top:18px">بيانات المدرسة</h2>
+  <div class="schoolcard" id="schoolCard">
+    <div class="row"><span class="k">المحافظة</span><span class="v" id="cGov">—</span></div>
+    <div class="row"><span class="k">الإدارة التعليمية</span><span class="v" id="cAdmin">—</span></div>
+    <div class="row"><span class="k">المدرسة</span><span class="v" id="cSchool">—</span></div>
+    <div class="row"><span class="k">المعلم</span><span class="v" id="cTeacher">—</span></div>
+    <div class="row"><span class="k">مدير المدرسة</span><span class="v" id="cPrincipal">—</span></div>
+    <div class="row"><span class="k">وقت الطابور</span><span class="v" id="cStart">—</span></div>
   </div>
 
-  <div class="panel" id="camPanel">
-    <div class="camwrap" id="camWrap">
-      <video id="video" playsinline muted autoplay></video>
-      <div class="camframe"></div>
-      <div class="camhint">حط الباركود جوه المربع الأخضر</div>
-    </div>
-    <button id="camBtn">تشغيل الكاميرا</button>
-    <div class="note" id="camNote">اضغط «تشغيل الكاميرا» ووافق على الإذن.</div>
-    <div class="camstat" id="camStat">متوقف</div>
-  </div>
-
-  <form class="entry" id="f" autocomplete="off">
-    <input id="code" autocomplete="off" autocorrect="off" autocapitalize="characters" spellcheck="false" placeholder="كود الطالب">
-    <button type="submit">تسجيل</button>
-  </form>
-
-  <button id="closeBtn" type="button">اقفل الطابور</button>
-
-  <div class="recent">
-    <h2>آخر تسجيلات النهاردة</h2>
-    <ul id="list"><li class="empty">…</li></ul>
-  </div>
+  <div class="note" style="margin-top:6px">نظام حضور الطلاب بالباركود · البيانات محفوظة على شيت المدرسة على الدريف.</div>
 </div>
 
-<script src="https://cdn.jsdelivr.net/npm/@zxing/library@0.21.3/umd/index.min.js" onerror="window.__zxingFailed=true;"></script>
 <script>
 var API_URL = 'https://script.google.com/macros/s/AKfycbyxqfZjVnr-sPwZ8iaRYyWr8YybWWs7aVLSGSv-bx3tlPVW1gu4R55v8OKDP8IcKHsVNQ/exec';
-
-var kind = 'morning';
-var lesson = 1;
-var maxLessons = 7;
-var mode = 'scanner';
-var manualStatus = '';
-var busy = false;
-var lastCode = '';
-var lastAt = 0;
-var camTimer = null;
-var camStream = null;
-var zxReader = null;
-var actx = null;
-
-var codeEl = document.getElementById('code');
-var banner = document.getElementById('banner');
-var listEl = document.getElementById('list');
-var todayEl = document.getElementById('today');
-var videoEl = document.getElementById('video');
-var camNote = document.getElementById('camNote');
-var lessonsEl = document.getElementById('lessons');
-var statusRow = document.getElementById('statusRow');
-var closeBtn = document.getElementById('closeBtn');
-
-function esc(s) {
-  return String(s === null || s === undefined ? '' : s)
-    .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
-}
-
-function api(params) {
-  return new Promise(function (resolve) {
-    var cb = 'cb' + Math.floor(Math.random() * 1e9);
+function api(q) {
+  return new Promise(function (resolve, reject) {
+    var cb = '__cb' + Math.floor(Math.random() * 1e9);
     var s = document.createElement('script');
-    var timer = setTimeout(function () {
-      delete window[cb];
-      resolve({ ok: false, error: 'timeout' });
-    }, 20000);
-    window[cb] = function (data) {
-      if (window.attStaff && attStaff.handle(data)) { clearTimeout(timer); delete window[cb]; reject(new Error('auth')); return; }
-      clearTimeout(timer);
-      delete window[cb];
-      resolve(data);
-    };
-    s.src = API_URL + '?' + params + (window.attStaff ? attStaff.qs() : '') + '&callback=' + cb + '&_=' + Date.now();
-    s.onerror = function () {
-      clearTimeout(timer);
-      resolve({ ok: false, error: 'network' });
-    };
+    var timer = setTimeout(function () { cleanup(); reject(new Error('timeout')); }, 25000);
+    function cleanup() { clearTimeout(timer); try { delete window[cb]; } catch (e) { window[cb] = undefined; } if (s.parentNode) s.parentNode.removeChild(s); }
+    window[cb] = function (r) { cleanup(); if (window.attStaff && attStaff.handle(r)) { reject(new Error('auth')); return; } resolve(r); };
+    s.onerror = function () { cleanup(); reject(new Error('network')); };
+    s.src = API_URL + '?' + q + (window.attStaff ? attStaff.qs() : '') + '&callback=' + cb;
     document.body.appendChild(s);
   });
 }
+function p2(n) { return (n < 10 ? '0' : '') + n; }
+function todayStr() { var d = new Date(); return d.getFullYear() + '-' + p2(d.getMonth() + 1) + '-' + p2(d.getDate()); }
+function txt(id, v) { var e = document.getElementById(id); if (e) e.textContent = (v === null || v === undefined || v === '') ? '—' : v; }
 
-function beep(freq, dur) {
-  try {
-    actx = actx || new (window.AudioContext || window.webkitAudioContext)();
-    if (actx.state === 'suspended') actx.resume();
-    var o = actx.createOscillator();
-    var g = actx.createGain();
-    o.type = 'sine';
-    o.frequency.value = freq;
-    g.gain.value = 0.2;
-    o.connect(g);
-    g.connect(actx.destination);
-    o.start();
-    g.gain.exponentialRampToValueAtTime(0.001, actx.currentTime + dur);
-    o.stop(actx.currentTime + dur);
-  } catch (e) {}
-}
+api('action=getsettings').then(function (s) {
+  if (!s || !s.ok) return;
+  var sc = s.school || s;
+  txt('sbGov', sc.governorate || '');
+  txt('sbAdmin', sc.educationAdmin || '');
+  txt('sbSchool', sc.schoolName || 'نظام حضور الطلاب');
+  txt('sbDesc', sc.description || '');
+  txt('cGov', sc.governorate);
+  txt('cAdmin', sc.educationAdmin);
+  txt('cSchool', sc.schoolName);
+  txt('cTeacher', sc.teacherName);
+  txt('cPrincipal', sc.principalName);
+  txt('cStart', sc.startTime);
+}).catch(function () {});
 
-function flash(cls) {
-  document.body.classList.remove('flash-ok', 'flash-dup', 'flash-bad');
-  void document.body.offsetWidth;
-  document.body.classList.add(cls);
-}
+var t = todayStr();
+api('action=students').then(function (r) {
+  if (r && r.ok) { txt('nStudents', (r.students || []).length); document.getElementById('sub').textContent = 'النهاردة ' + t; }
+}).catch(function () {});
 
-function buildLessons() {
-  var html = '';
-  for (var i = 1; i <= maxLessons; i++) {
-    html += '<button type="button" data-l="' + i + '" class="' + (i === lesson ? 'on' : '') + '">' + i + '</button>';
-  }
-  lessonsEl.innerHTML = html;
-  var btns = lessonsEl.querySelectorAll('button');
-  for (var j = 0; j < btns.length; j++) {
-    btns[j].addEventListener('click', function () {
-      lesson = Number(this.getAttribute('data-l'));
-      buildLessons();
-      setBannerIdle();
-      refresh();
-    });
-  }
-}
-
-function setBannerIdle() {
-  banner.className = 'banner idle';
-  banner.innerHTML = '<div class="big">جاهز</div><div class="sub">امسح الكارت أو اكتب الكود ثم Enter</div>';
-}
-
-function updateCloseLabel() {
-  closeBtn.textContent = (kind === 'lesson') ? ('اقفل الحصة ' + lesson) : 'اقفل الطابور';
-}
-
-function setKind(k) {
-  kind = k;
-  var btns = document.querySelectorAll('.kind button');
-  for (var i = 0; i < btns.length; i++) {
-    btns[i].className = (btns[i].getAttribute('data-k') === k) ? 'on' : '';
-  }
-  lessonsEl.style.display = (k === 'lesson') ? 'flex' : 'none';
-  updateCloseLabel();
-  setBannerIdle();
-  refresh();
-}
-
-function setMode(m) {
-  mode = m;
-  var btns = document.querySelectorAll('.tabs button');
-  for (var i = 0; i < btns.length; i++) {
-    btns[i].className = (btns[i].getAttribute('data-m') === m) ? 'on' : '';
-  }
-  statusRow.style.display = (m === 'manual') ? 'flex' : 'none';
-  var panel = document.getElementById('camPanel');
-  if (m === 'camera') {
-    panel.style.display = 'block';
-    startCamera();
-  } else {
-    panel.style.display = 'none';
-    stopCamera();
-    codeEl.focus();
-  }
-}
-
-function statusClass(s) {
-  if (s === 'متأخر') return 's late';
-  if (s === 'غايب') return 's absent';
-  return 's';
-}
-
-function showResult(res) {
-  var where = (res && res.kind === 'lesson') ? ('حصة ' + res.lesson) : 'الحضور الصباحي';
-  if (res && res.ok) {
-    var st = res.status || '';
-    banner.className = (st === 'غايب') ? 'banner warn' : 'banner ok';
-    banner.innerHTML = '<div class="big">✓ ' + (st === 'غايب' ? 'اتسجل غايب' : 'تم تسجيل الحضور') + '</div>' +
-      '<div class="nm">' + esc(res.name) + '</div>' +
-      '<div class="sub">' + esc(res.group) + ' · ' + where + ' · ' + esc(st) + ' · ' + esc(res.time) + ' · ' + esc(res.method) + '</div>';
-    if (st === 'غايب') { beep(392, 0.3); flash('flash-dup'); }
-    else { beep(1046, 0.12); setTimeout(function () { beep(1318, 0.12); }, 130); flash('flash-ok'); }
-  } else if (res && res.reason === 'duplicate') {
-    banner.className = 'banner dup';
-    banner.innerHTML = '<div class="big">⚠ مسجل قبل كده</div>' +
-      '<div class="nm">' + esc(res.name) + '</div>' +
-      '<div class="sub">' + where + ' · ' + esc(res.status) + ' · اتسجل الساعة ' + esc(res.time) + '</div>';
-    beep(392, 0.35);
-    flash('flash-dup');
-  } else if (res && res.reason === 'notfound') {
-    banner.className = 'banner bad';
-    banner.innerHTML = '<div class="big">✗ كود غير معروف</div>' +
-      '<div class="nm">' + esc(res.code) + '</div>' +
-      '<div class="sub">الكود ده مش في قايمة الطلاب</div>';
-    beep(196, 0.5);
-    flash('flash-bad');
-  } else if (res && res.reason === 'noleson') {
-    banner.className = 'banner bad';
-    banner.innerHTML = '<div class="big">اختار رقم الحصة الأول</div>';
-    beep(196, 0.4);
-    flash('flash-bad');
-  } else {
-    banner.className = 'banner bad';
-    banner.innerHTML = '<div class="big">مشكلة في الاتصال</div><div class="sub">' + esc(res && res.error ? res.error : '') + '</div>';
-    beep(196, 0.3);
-    flash('flash-bad');
-  }
-}
-
-function refresh() {
-  var q = 'action=summary&kind=' + kind + '&lesson=' + lesson;
-  api(q).then(function (r) {
-    if (!r || !r.ok || !r.summary) return;
-    var s = r.summary;
-    var label = (s.kind === 'lesson') ? ('حصة ' + s.lesson) : 'حضور النهاردة';
-    todayEl.textContent = label + ': ' + s.count + '/' + s.total + ' · متأخر ' + s.late + ' · غايب ' + s.absent;
-    var html = '';
-    for (var i = 0; i < s.recent.length; i++) {
-      var it = s.recent[i];
-      html += '<li><span class="t">' + esc(it.time) + '</span><b>' + esc(it.name) + '</b>' +
-        '<span class="' + statusClass(it.status) + '">' + esc(it.status) + '</span>' +
-        '<span class="m">' + esc(it.method) + '</span></li>';
-    }
-    listEl.innerHTML = html || '<li class="empty">لسه مفيش تسجيل النهاردة</li>';
-  });
-}
-
-function send(code, method, status) {
-  if (busy) return;
-  busy = true;
-  attNet.send({
-    action: 'record',
-    ts: attNet.stamp(),
-    params: { code: code, method: method, kind: kind, lesson: lesson, status: status || '' }
-  }).then(function (res) {
-    busy = false;
-    if (res && res.queued) {
-      banner.className = 'banner warn';
-      banner.innerHTML = '<div class="big">اتسجل على الجهاز</div><div class="nm">' + esc(code) + '</div>' +
-        '<div class="sub">' + (kind === 'lesson' ? ('حصة ' + lesson) : 'الحضور الصباحي') + ' · هيرفع للدريف أول ما النت يرجع (' + res.pending + ' مستني)</div>';
-      beep(880, 0.15);
-      flash('flash-dup');
-      if (mode !== 'camera') codeEl.focus();
-      return;
-    }
-    showResult(res);
-    refresh();
-    if (mode !== 'camera') codeEl.focus();
-  });
-}
-
-document.getElementById('f').addEventListener('submit', function (ev) {
-  ev.preventDefault();
-  var v = codeEl.value;
-  codeEl.value = '';
-  v = (v || '').trim();
-  if (!v) return;
-  var method = (mode === 'camera') ? 'manual' : mode;
-  var st = (mode === 'manual') ? manualStatus : '';
-  send(v, method, st);
-});
-
-var kindBtns = document.querySelectorAll('.kind button');
-for (var kb = 0; kb < kindBtns.length; kb++) {
-  kindBtns[kb].addEventListener('click', function () {
-    setKind(this.getAttribute('data-k'));
-    if (mode !== 'camera') codeEl.focus();
-  });
-}
-
-var tabBtns = document.querySelectorAll('.tabs button');
-for (var t = 0; t < tabBtns.length; t++) {
-  tabBtns[t].addEventListener('click', function () {
-    setMode(this.getAttribute('data-m'));
-  });
-}
-
-var stBtns = document.querySelectorAll('.status button');
-for (var sb = 0; sb < stBtns.length; sb++) {
-  stBtns[sb].addEventListener('click', function () {
-    manualStatus = this.getAttribute('data-s');
-    for (var i = 0; i < stBtns.length; i++) stBtns[i].className = '';
-    this.className = 'on';
-    codeEl.focus();
-  });
-}
-
-closeBtn.addEventListener('click', function () {
-  var label = (kind === 'lesson') ? ('الحصة ' + lesson) : 'الطابور الصباحي';
-  if (!window.confirm('هيتسجل «غايب» لكل الطلاب اللي ما اتسحوش في ' + label + ' النهاردة. تكمل؟')) return;
-  closeBtn.disabled = true;
-  closeBtn.textContent = 'بيتقفل…';
-  api('action=close&kind=' + kind + '&lesson=' + lesson).then(function (res) {
-    closeBtn.disabled = false;
-    updateCloseLabel();
-    if (res && res.ok) {
-      banner.className = 'banner warn';
-      banner.innerHTML = '<div class="big">تم إقفال ' + esc(label) + '</div>' +
-        '<div class="sub">اتسجل غايب: ' + res.added + ' طالب</div>';
-      beep(660, 0.15);
-      setTimeout(function () { beep(523, 0.2); }, 160);
-      flash('flash-dup');
-    } else {
-      showResult(res);
-    }
-    refresh();
-  });
-});
-
-document.addEventListener('click', function (ev) {
-  if (mode === 'camera') return;
-  var tag = (ev.target && ev.target.tagName) ? ev.target.tagName.toLowerCase() : '';
-  if (tag === 'button' || tag === 'a' || tag === 'input') return;
-  codeEl.focus();
-});
-
-function onCameraCode(text) {
-  var now = Date.now();
-  if (!text) return;
-  text = String(text).trim();
-  if (!text) return;
-  if (text === lastCode && now - lastAt < 2500) return;
-  lastCode = text;
-  lastAt = now;
-  try { if (navigator.vibrate) navigator.vibrate([70, 40, 70]); } catch (e) {}
-  camNoteSet('قرأت الباركود: ' + text + ' — بسجّل…', false);
-  send(text, 'camera', '');
-}
-
-function camMsg(text) {
-  camNote.textContent = text;
-  camNote.className = 'note err';
-}
-
-function isWebview() {
-  var ua = navigator.userAgent || '';
-  return /FBAN|FBAV|FB_IAB|Instagram|WhatsApp|Snapchat|Twitter|Line/i.test(ua);
-}
-
-function mediaPolicyBlocked() {
-  try {
-    if (document.permissionsPolicy && document.permissionsPolicy.allowsFeature) {
-      return !document.permissionsPolicy.allowsFeature('camera');
-    }
-    if (document.featurePolicy && document.featurePolicy.allowsFeature) {
-      return !document.featurePolicy.allowsFeature('camera');
-    }
-  } catch (e) {}
-  return false;
-}
-
-var cam = {
-  stream: null, det: null, detOk: false, reader: null, hints: null,
-  timer: null, running: false, attempts: 0, lastErr: '', cvs: null, ctx: null
-};
-
-function camStat(t) {
-  var el = document.getElementById('camStat');
-  if (el) el.textContent = t;
-}
-
-function camNoteSet(text, isErr) {
-  camNote.textContent = text;
-  camNote.className = isErr ? 'note err' : 'note';
-}
-
-function camMsg(text) { camNoteSet(text, true); }
-
-function camStatRefresh() {
-  var parts = ['بقرا… محاولات: ' + cam.attempts];
-  parts.push('القارئ: ' + (cam.detOk ? 'BarcodeDetector (code_128)' : (cam.reader ? 'ZXing (CODE_128)' : 'مفيش')));
-  if (cam.lastErr) parts.push('آخر خطأ: ' + cam.lastErr);
-  camStat(parts.join(' · '));
-}
-
-function camInitDecoders() {
-  cam.detOk = false;
-  cam.lastErr = '';
-  if ('BarcodeDetector' in window) {
-    try {
-      if (window.BarcodeDetector.getSupportedFormats) {
-        window.BarcodeDetector.getSupportedFormats().then(function (fmts) {
-          if (fmts && fmts.indexOf('code_128') >= 0) {
-            try {
-              cam.det = new window.BarcodeDetector({ formats: ['code_128'] });
-              cam.detOk = true;
-            } catch (e) { cam.lastErr = 'BarcodeDetector: ' + (e && e.message); }
-          } else {
-            cam.lastErr = 'BarcodeDetector مش بيدعم code_128';
-          }
-          camStatRefresh();
-        }).catch(function (e) {
-          cam.lastErr = 'BarcodeDetector.getSupportedFormats: ' + (e && e.name);
-          camStatRefresh();
-        });
-      } else {
-        cam.det = new window.BarcodeDetector({ formats: ['code_128'] });
-        cam.detOk = true;
-      }
-    } catch (e) { cam.lastErr = 'BarcodeDetector: ' + (e && e.message); }
-  }
-  if (window.ZXing && window.ZXing.MultiFormatReader && window.ZXing.HTMLCanvasElementLuminanceSource) {
-    try {
-      cam.reader = new window.ZXing.MultiFormatReader();
-      cam.hints = new Map();
-      cam.hints.set(window.ZXing.DecodeHintType.POSSIBLE_FORMATS, [window.ZXing.BarcodeFormat.CODE_128]);
-    } catch (e) { cam.lastErr = 'ZXing: ' + (e && e.message); }
-  } else if (window.__zxingFailed) {
-    cam.lastErr = 'مكتبة ZXing مش اتحمّلت من الإنترنت (CDN)';
-  }
-  camStatRefresh();
-}
-
-function camCanvas() {
-  if (!cam.cvs) {
-    cam.cvs = document.createElement('canvas');
-    cam.ctx = cam.cvs.getContext('2d', { willReadFrequently: true });
-  }
-  return cam.cvs;
-}
-
-function camGrab() {
-  var vw = videoEl.videoWidth, vh = videoEl.videoHeight;
-  if (!vw || !vh) return null;
-  var side = Math.round(Math.min(vw, vh) * 0.7);
-  var sx = Math.round((vw - side) / 2);
-  var sy = Math.round((vh - side) / 2);
-  var out = Math.max(240, Math.min(640, side));
-  var cvs = camCanvas();
-  cvs.width = out;
-  cvs.height = out;
-  cam.ctx.drawImage(videoEl, sx, sy, side, side, 0, 0, out, out);
-  return cvs;
-}
-
-function camGray(cvs, threshold) {
-  var ctx = cvs.getContext('2d', { willReadFrequently: true });
-  var img = ctx.getImageData(0, 0, cvs.width, cvs.height);
-  var d = img.data, i, g;
-  for (i = 0; i < d.length; i += 4) {
-    g = (d[i] * 299 + d[i + 1] * 587 + d[i + 2] * 114) / 1000;
-    if (threshold != null) g = (g < threshold) ? 0 : 255;
-    d[i] = d[i + 1] = d[i + 2] = g;
-  }
-  ctx.putImageData(img, 0, 0);
-  return cvs;
-}
-
-function camOtsu(cvs) {
-  var ctx = cvs.getContext('2d', { willReadFrequently: true });
-  var img = ctx.getImageData(0, 0, cvs.width, cvs.height);
-  var d = img.data, hist = [], i;
-  for (i = 0; i < 256; i++) hist[i] = 0;
-  for (i = 0; i < d.length; i += 4) hist[d[i]]++;
-  var total = d.length / 4, sum = 0;
-  for (i = 0; i < 256; i++) sum += i * hist[i];
-  var sumB = 0, wB = 0, best = 0, thr = 128;
-  for (i = 0; i < 256; i++) {
-    wB += hist[i];
-    if (!wB) continue;
-    var wF = total - wB;
-    if (!wF) break;
-    sumB += i * hist[i];
-    var mB = sumB / wB, mF = (sum - sumB) / wF;
-    var between = wB * wF * (mB - mF) * (mB - mF);
-    if (between > best) { best = between; thr = i; }
-  }
-  return thr;
-}
-
-function camZxDecode(cvs, hard) {
-  if (!cam.reader) return '';
-  try {
-    var src = new window.ZXing.HTMLCanvasElementLuminanceSource(cvs);
-    var bmp = new window.ZXing.BinaryBitmap(new window.ZXing.HybridBinarizer(src));
-    var hints = new Map(cam.hints);
-    if (hard) hints.set(window.ZXing.DecodeHintType.TRY_HARDER, true);
-    var res = cam.reader.decode(bmp, hints);
-    return (res && res.getText) ? res.getText() : '';
-  } catch (e) {
-    var n = (e && e.name) ? e.name : '';
-    if (n && n !== 'NotFoundException' && n !== 'ChecksumException' && n !== 'FormatException') {
-      cam.lastErr = 'ZXing: ' + n + (e && e.message ? ' ' + e.message : '');
-    }
-    return '';
-  }
-}
-
-function camTick() {
-  if (!cam.running) return;
-  if (!videoEl || videoEl.readyState < 2 || !videoEl.videoWidth) return;
-  var cvs = camGrab();
-  if (!cvs) return;
-  cam.attempts++;
-  camGray(cvs, null);
-  if (cam.detOk && cam.det) {
-    try {
-      cam.det.detect(cvs).then(function (codes) {
-        if (codes && codes.length) {
-          for (var i = 0; i < codes.length; i++) {
-            if (codes[i] && codes[i].rawValue) { onCameraCode(codes[i].rawValue); return; }
-          }
-        }
-      }).catch(function (e) { cam.lastErr = 'BarcodeDetector.detect: ' + (e && e.name); });
-    } catch (e) { cam.lastErr = 'BarcodeDetector.detect: ' + (e && e.message); }
-  }
-  var t = camZxDecode(cvs, false);
-  if (t) { onCameraCode(t); return; }
-  camGray(cvs, camOtsu(cvs));
-  t = camZxDecode(cvs, true);
-  if (t) { onCameraCode(t); return; }
-  camStatRefresh();
-}
-
-function startCamera() {
-  if (cam.running) return;
-  if (isWebview()) {
-    camMsg('انت فاتح اللينك جوه تطبيق (فيسبوك / واتساب / انستجرام). الكاميرا مش بتشتغل جوه التطبيقات دي — افتح اللينك في كروم. الهاند سكنر والإدخال اليدوي شغالين عادي.');
-    return;
-  }
-  if (!window.isSecureContext) {
-    camMsg('الصفحة مش على اتصال آمن (HTTPS) فالمتصفح مش هيسمح بالكاميرا. استخدم الهاند سكنر أو الإدخال اليدوي.');
-    return;
-  }
-  if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
-    camMsg('المتصفح ده مش بيدعم فتح الكاميرا من الصفحة. استخدم الهاند سكنر أو الإدخال اليدوي.');
-    return;
-  }
-  if (mediaPolicyBlocked()) {
-    camMsg('المتصفح مش سامح للصفحة تستخدم الكاميرا (سياسة صلاحيات). افتح اللينك في كروم. الهاند سكنر والإدخال اليدوي شغالين عادي.');
-    return;
-  }
-  camNoteSet('بنفتح الكاميرا…', false);
-  cam.attempts = 0;
-  camStat('بفتح الكاميرا…');
-  navigator.mediaDevices.getUserMedia({
-    video: { facingMode: { ideal: 'environment' }, width: { ideal: 1280 }, height: { ideal: 720 } },
-    audio: false
-  }).then(function (stream) {
-    cam.stream = stream;
-    camStream = stream;
-    videoEl.srcObject = stream;
-    var p = videoEl.play();
-    if (p && p.catch) p.catch(function () {});
-    var wrap = document.getElementById('camWrap');
-    if (wrap) wrap.className = 'camwrap on';
-    camNoteSet('وجّه الكاميرا ناحية الباركود وخليه جوه المربع الأخضر.', false);
-    camInitDecoders();
-    var tries = 0;
-    var wait = setInterval(function () {
-      tries++;
-      if (videoEl.readyState >= 2 && videoEl.videoWidth > 0) {
-        clearInterval(wait);
-        if (!cam.detOk && !cam.reader) {
-          camNoteSet(window.__zxingFailed
-            ? 'مكتبة قراءة الباركود مش اتحمّلت من الإنترنت (CDN). الكاميرا شغالة بس مش هتقرأ — استخدم الهاند سكنر.'
-            : 'المتصفح ده مش بيدعم قراءة الباركود من الكاميرا. استخدم الهاند سكنر أو الإدخال اليدوي.', true);
-          return;
-        }
-        cam.running = true;
-        cam.timer = setInterval(camTick, 250);
-        camTick();
-        camStatRefresh();
-      } else if (tries > 60) {
-        clearInterval(wait);
-        camNoteSet('الفيديو فتح بس مابدأش يعرض. اقفل الصفحة وافتحها تاني.', true);
-      }
-    }, 150);
-  }).catch(function (err) {
-    var name = (err && err.name) ? err.name : '';
-    var msg = (err && err.message) ? ' — ' + err.message : '';
-    if (name === 'NotAllowedError' || name === 'SecurityError') {
-      camMsg('الإذن مرفوض (' + name + '). افتح اللينك في كروم ووافق على استخدام الكاميرا، وبعدها اضغط «تشغيل الكاميرا» تاني.' + msg);
-    } else if (name === 'NotFoundError' || name === 'DevicesNotFoundError' || name === 'OverconstrainedError') {
-      camMsg('مفيش كاميرا متاحة على الجهاز ده (' + name + '). استخدم الهاند سكنر أو الإدخال اليدوي.' + msg);
-    } else if (name === 'NotReadableError' || name === 'TrackStartError') {
-      camMsg('الكاميرا مشغولة بتطبيق تاني (' + name + '). اقفل التطبيق التاني واضغط «تشغيل الكاميرا» تاني.' + msg);
-    } else if (name === 'NotSupportedError') {
-      camMsg('المتصفح مش بيدعم الكاميرا من الصفحة دي (' + name + '). استخدم الهاند سكنر أو الإدخال اليدوي.');
-    } else {
-      camMsg('تعذر فتح الكاميرا (' + (name || 'بدون اسم') + ')' + msg + '. استخدم الهاند سكنر أو الإدخال اليدوي.');
-    }
-    camStat('فشل فتح الكاميرا: ' + (name || 'بدون اسم'));
-  });
-}
-
-function stopCamera() {
-  cam.running = false;
-  if (cam.timer) { clearInterval(cam.timer); cam.timer = null; }
-  if (cam.stream) {
-    try {
-      var tracks = cam.stream.getTracks();
-      for (var i = 0; i < tracks.length; i++) tracks[i].stop();
-    } catch (e) {}
-    cam.stream = null;
-    camStream = null;
-  }
-  try { videoEl.srcObject = null; } catch (e) {}
-  var wrap = document.getElementById('camWrap');
-  if (wrap) wrap.className = 'camwrap';
-  camStat('متوقف');
-}
-
-document.getElementById('camBtn').addEventListener('click', function () {
-  stopCamera();
-  startCamera();
-});
-
-api('action=config').then(function (r) {
-  if (r && r.ok && r.config && r.config.maxLessons) maxLessons = r.config.maxLessons;
-  var qp = new URLSearchParams(location.search);
-  if (qp.get('kind') === 'lesson') {
-    kind = 'lesson';
-    var ln = Number(qp.get('lesson'));
-    if (ln >= 1 && ln <= maxLessons) lesson = ln;
-  }
-  buildLessons();
-  updateLessonUI();
-  updateCloseLabel();
-  refresh();
-  setInterval(refresh, 15000);
-  if (qp.get('engine') === 'zxing') window.__forceZx = true;
-  if (qp.get('autocam') === '1') setMode('camera');
-});
-
-function updateLessonUI() {
-  var btns = document.querySelectorAll('.kind button');
-  for (var i = 0; i < btns.length; i++) {
-    btns[i].className = (btns[i].getAttribute('data-k') === kind) ? 'on' : '';
-  }
-  lessonsEl.style.display = (kind === 'lesson') ? 'flex' : 'none';
-}
-
-codeEl.focus();
+api('action=report&from=' + t + '&to=' + t).then(function (d) {
+  if (!d || !d.ok) return;
+  txt('nPresent', d.pending ? (d.scannedTodayCount || 0) : d.presentTodayCount);
+  txt('nAbsent', d.pending ? '—' : d.absentTodayCount);
+  txt('nLate', (d.lateToday || []).length);
+  var s = document.getElementById('sub');
+  if (s) s.textContent = 'النهاردة ' + t + ' · ' + (d.daysCounted ? ('أيام محسوبة: ' + d.daysCounted) : (d.pending ? 'الغياب بيتحسب بعد بداية الحصة ٢' : 'مفيش بيانات محسوبة النهاردة'));
+}).catch(function () {});
 </script>
 </body>
 </html>
